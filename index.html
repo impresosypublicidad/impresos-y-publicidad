@@ -164,6 +164,7 @@ a.chip{text-decoration:none;color:var(--ink)}
 .toggle.agil{border:2px solid var(--c2);background:#fff}
 [hidden]{display:none!important}
 /* v3 */
+.gatebig{font-size:22px;font-weight:800;color:var(--c1d);margin:4px 0 8px}.gatesteps{margin:14px 0 18px;padding:0;list-style:none;counter-reset:g;display:grid;gap:10px}.gatesteps li{counter-increment:g;display:flex;gap:10px;align-items:center;background:var(--c3);border-radius:14px;padding:10px 12px}.gatesteps li::before{content:counter(g);flex:none;width:28px;height:28px;border-radius:50%;background:var(--c1);color:#fff;display:grid;place-items:center;font-weight:800}
 .vbar{display:grid;grid-template-columns:minmax(110px,1.1fr) 2fr auto auto;gap:10px;align-items:center;margin:8px 0;font-size:14px}.vtrack{height:12px;border-radius:99px;background:var(--c3);overflow:hidden}.vtrack span{display:block;height:100%;background:var(--c1);border-radius:99px}.vbar b{min-width:24px;text-align:right}
 .vchart{display:flex;align-items:flex-end;gap:3px;height:160px;padding-top:6px}.vcol{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}.vcol span{width:100%;max-width:26px;background:var(--c1);border-radius:6px 6px 0 0;min-height:2px}.vcol em{position:absolute;bottom:-20px;font-size:10px;font-style:normal;color:var(--mut);white-space:nowrap}.vchart{margin-bottom:22px}
 .tag.warm{background:var(--c2);border-color:var(--c2)}
@@ -530,7 +531,7 @@ function viewHome(){
  return `<section class="band hero"><div class="wrap heroin">
   <div><h1>${esc(S.page.title)}</h1>
   <p>${esc(S.page.sub)}</p>
-  <div class="chips"><a class="btn" href="#catalogo" style="display:inline-block;text-decoration:none">${esc(S.page.btn||'Ver catálogo')}</a><a class="btn alt" href="${esc(waLink(S.wa,'¡Hola! Quiero información de impresos'))}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">Escríbenos por WhatsApp</a></div></div>
+  <div class="chips"><a class="btn" href="#catalogo" style="display:inline-block;text-decoration:none">${esc(S.page.btn||'Ver catálogo')}</a></div></div>
   <div class="fig">${`<img class="heroimg" src="${okImg(S.page.hero)?S.page.hero:HERO_DEF}" alt="Tarjetas con laminado holográfico de Impresos y Publicidad">`}</div></div></section>
  <section class="band"><div class="wrap"><h2>Así de fácil es pedir</h2>
   <div class="steps3"><div class="step"><b>Escoge</b><p class="muted">Entra al catálogo, elige tu producto, la cantidad y el acabado que más te guste.</p></div>
@@ -704,13 +705,15 @@ $('#dlg').addEventListener('submit',async e=>{
  const o={code,date:new Date().toISOString(),name:$('#cn').value.trim(),wa:$('#cw').value.replace(/\D/g,''),how,zone:z?z.name:'',fee,feePending:how==='nacional'||(z&&z.price==null),addr,ad,items:cart.map(i=>JSON.parse(JSON.stringify(i))),sub,agil,agilFee,total:sub+fee+agilFee,status:'recibido',hist:[{s:'recibido',t:new Date().toISOString()}]};
  if(!LIVE){o.items.forEach(i=>i.use.forEach(u=>{const m=mat(u.m);if(!m)return;u.got=Math.min(u.got,m.stock);m.stock-=u.got;move(u.m,-u.got,'Pedido '+code)}));
  S.orders.unshift(o);save()}cart=[];saveCart();
- const txt=`¡Hola! Hice el pedido ${o.code} en la página:\n`+o.items.map(i=>`• ${i.qtyFinal} ${i.name}${itemDesc(i)?' ('+itemDesc(i)+')':''}: ${fmt(i.price)}`).join('\n')+`\nProductos: ${fmt(o.sub)}${o.agil?`\nEntrega ágil: +${fmt(o.agilFee)}`:''}\n${how==='recogida'?'Recojo en el local':how==='domicilio'?`Domicilio a ${o.zone}: ${o.feePending?'por confirmar':fmt(o.fee)}\nDirección: ${o.addr}`:`Envío nacional a: ${o.addr} (valor por cotizar)`}\nTotal: ${fmt(o.total)}${o.feePending?' + envío':''}\nNombre: ${o.name}`;
+ const txt=`¡Hola! 💖 Hice el pedido *${o.code}* en la página:\n`+o.items.map(i=>`• ${i.qtyFinal} ${i.name}${itemDesc(i)?' ('+itemDesc(i)+')':''}: ${fmt(i.price)}`).join('\n')+`\nProductos: ${fmt(o.sub)}${o.agil?`\nEntrega ágil: +${fmt(o.agilFee)}`:''}\n${how==='recogida'?'Recojo en el local':how==='domicilio'?`Domicilio a ${o.zone}: ${o.feePending?'por confirmar':fmt(o.fee)}\nDirección: ${o.addr}`:`Envío nacional a: ${o.addr} (valor por cotizar)`}\nTotal: ${fmt(o.total)}${o.feePending?' + envío':''}\nNombre: ${o.name}\n\nQuiero confirmar mi pedido y hacer mi abono 🩷`;
  trk('cotizacion',{info:{code:o.code,total:o.total}});identifyV(o.code);
- open(`<div class="dlghead"><h2>¡Pedido enviado!</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
-  <p>Tu número de pedido es <b style="font-size:22px">${esc(o.code)}</b>. Guárdalo para ver cómo va en <a href="#seguimiento">Mi pedido</a>.</p>
-  <p class="muted"><b>Último paso:</b> envíanos tu cotización por WhatsApp para confirmar tu pedido y darte los datos de pago.</p>
-  <a class="btn pri" style="display:block;text-align:center;text-decoration:none" href="${esc(waLink(S.wa,txt))}" target="_blank" rel="noopener">Enviar cotización por WhatsApp</a>
-  <p class="muted small">Si no se abre, escríbenos al ${esc(S.wa.replace(/^57/,''))} con tu número de pedido.</p>`);
+ const waHref=waLink(S.wa,txt);
+ open(`<div class="dlghead"><h2>¡Ya casi! Falta un paso 🩷</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
+  <p>Tu número de pedido es <b style="font-size:22px">${esc(o.code)}</b>.</p>
+  <p><b>Último paso:</b> toca el botón para enviarnos tu cotización por WhatsApp. Ahí confirmamos tu pedido y te damos los datos para el abono.</p>
+  <a class="btn pri" id="waSend" data-code="${esc(o.code)}" style="display:flex;width:100%" href="${esc(waHref)}" target="_blank" rel="noopener">Enviar cotización por WhatsApp</a>
+  <p class="muted small" style="text-align:center">Si no se abre WhatsApp, vuelve a tocar el botón.</p>`);
+ window.__waHref=waHref;
  render();
 });
 
@@ -775,7 +778,7 @@ function viewAccount(){
   <label for="pz">Zona de domicilio</label><select id="pz"><option value="">— Sin zona —</option>${S.sched.zones.map(z=>`<option${cust.zone===z.name?' selected':''}>${esc(z.name)}</option>`).join('')}</select>
   ${addrFields('p',cust)}
   <p class="small muted">Correo: ${esc(cust.email||'')}</p><button class="btn pri" style="margin-top:8px">Guardar mis datos</button></form>
-  <p class="small muted">¿Quieres eliminar tu cuenta y tus datos? Escríbenos al WhatsApp ${esc(S.wa.replace(/^57/,''))} y lo hacemos.</p>`}
+  <p class="small muted">¿Quieres eliminar tu cuenta y tus datos? Escríbenos desde el botón <b>Ayuda</b> y lo hacemos.</p>`}
  const first=cust.name?cust.name.split(' ')[0]:'';
  return `<section class="band"><div class="wrap track"><div class="acchead">${avHtml(cust,'lg')}<div class="acctxt"><h1>Hola${first?', '+esc(first):''} 💖</h1><span class="muted">${esc(cust.brand||'')}${cust.brand&&cust.ig?' · ':''}${cust.ig?'@'+esc(cust.ig):''}</span></div><button class="btn alt sm" type="button" id="custOut">Cerrar sesión</button></div>
  ${(!cust.brand||!cust.ig)&&acTab!=='datos'?`<div class="okmsg">Completa el nombre y el Instagram de tu marca para reconocerte más rápido. <button class="btn sm" type="button" data-actab="datos">Completar mis datos</button></div>`:''}
@@ -853,11 +856,11 @@ function viewLegal(k){
  <h2>8. Propiedad intelectual</h2>
  <p>El logo, las fotos, los textos y los diseños de esta página pertenecen a Impresos y Publicidad. Los diseños que creamos para ti son para tu uso; los archivos editables no se entregan, salvo que se acuerde.</p>
  <h2>9. Contacto y cambios a estos términos</h2>
- <p>Escríbenos al WhatsApp ${wa} o al correo ${mail}. Podemos actualizar estos términos; la versión vigente es la publicada en esta página.</p>`},
+ <p>Escríbenos desde el botón Ayuda de la página o al correo ${mail}. Podemos actualizar estos términos; la versión vigente es la publicada en esta página.</p>`},
  privacidad:{t:'Política de tratamiento de datos personales',b:`
  <p>En <b>Impresos y Publicidad</b> cuidamos tus datos personales de acuerdo con la Ley 1581 de 2012 y el Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015).</p>
  <h2>1. Responsable</h2>
- <p>Impresos y Publicidad · Medellín, Antioquia, Colombia · WhatsApp ${wa} · Correo ${mail}.</p>
+ <p>Impresos y Publicidad · Medellín, Antioquia, Colombia · Correo ${mail}.</p>
  <h2>2. Datos que recogemos</h2>
  <p>Nombre, número de WhatsApp, dirección y barrio de entrega (cuando pides domicilio o envío), los detalles de tu pedido, los archivos que nos envías y los pagos registrados. Si creas una cuenta, también tu correo electrónico, tus datos guardados, tu historial de pedidos y los diseños que subas. Puedes pedirnos eliminar tu cuenta y tus datos cuando quieras.</p>
  <p>Para mejorar la página medimos las visitas con un identificador anónimo que se guarda en tu navegador: qué páginas y productos ves, de dónde llegas y si usas celular o computador. Ese registro solo se asocia a tu nombre y WhatsApp si nos envías una cotización, nos escribes desde el botón de ayuda o inicias sesión. Lo guardamos máximo 6 meses.</p>
@@ -866,7 +869,7 @@ function viewLegal(k){
  <h2>4. Tus derechos</h2>
  <p>Puedes conocer, actualizar, rectificar y pedir que eliminemos tus datos, solicitar prueba de tu autorización, revocarla, saber cómo los usamos y presentar quejas ante la Superintendencia de Industria y Comercio (SIC).</p>
  <h2>5. Cómo ejercerlos</h2>
- <p>Escríbenos al correo ${mail} o al WhatsApp ${wa} indicando tu nombre, tu número y lo que solicitas. Respondemos las consultas en máximo 10 días hábiles y los reclamos en máximo 15 días hábiles.</p>
+ <p>Escríbenos al correo ${mail} o desde el botón Ayuda de la página, indicando tu nombre, tu número y lo que solicitas. Respondemos las consultas en máximo 10 días hábiles y los reclamos en máximo 15 días hábiles.</p>
  <h2>6. Seguridad y almacenamiento</h2>
  <p>Tus datos se guardan en servicios en la nube con acceso restringido solo a nosotras. Estos proveedores pueden tener sus servidores fuera de Colombia. Solo compartimos tus datos con quien sea necesario para entregar tu pedido (por ejemplo, el mensajero o la transportadora). No vendemos tus datos.</p>
  <h2>7. Autorización y vigencia</h2>
@@ -885,7 +888,7 @@ function showTrack(o){
  const steps=STATUS.filter(s=>(s.id!=='diseno'||o.items.some(i=>i.design||i.designTxt==='diseño incluido'))&&(s.id!=='acabados'||o.noLam!==true||o.status==='acabados'||!!(o.hist||[]).find(h=>h.s==='acabados')));
  const hist=Object.fromEntries(o.hist.map(h=>[h.s,h.t]));
  const df=new Intl.DateTimeFormat('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
- $('#tr').innerHTML=o.status==='cancelado'?`<div class="notice"><strong>Este pedido fue cancelado.</strong> Escríbenos por WhatsApp si tienes dudas.</div>`:
+ $('#tr').innerHTML=o.status==='cancelado'?`<div class="notice"><strong>Este pedido fue cancelado.</strong> Si tienes dudas, escríbenos desde el botón <b>Ayuda</b>.</div>`:
  `<h2 style="margin-top:28px">Pedido ${esc(o.code)}</h2><p class="muted">${esc(HOW[o.how])}${o.zone?' · '+esc(o.zone):''}</p>
  ${o.how==='recogida'?pickCard():''}<ol class="steps">${steps.map(s=>{const i=STATUS.findIndex(x=>x.id===s.id);return `<li class="${i<idx?'done':i===idx?'done now':''}">${esc(s.id==='listo'&&o.how==='recogida'?'Listo para recoger':s.id==='listo'&&o.how==='nacional'?'Listo y enviado a la transportadora':s.name)}${hist[s.id]&&i<=idx?`<br><span class="small muted">${df.format(new Date(hist[s.id]))}</span>`:''}</li>`}).join('')}</ol>`;
 }
@@ -1060,6 +1063,23 @@ document.addEventListener('change',e=>{const id=e.target.id||'';
 document.addEventListener('change',e=>{const id=e.target.id;if(id==='smOn'){S.stockMsg=e.target.checked;save();render();toast(S.stockMsg?'Aviso a clientas activado':'Aviso apagado: todo sale disponible')}if(id==='wdx'){S.waitDays=Math.min(60,Math.max(1,Math.round(+e.target.value)||10));save();render();toast('Días de espera guardados')}});
 document.addEventListener('submit',e=>{if(e.target.id!=='npOrder')return;e.preventDefault();npSave()});
 
+/* ---------- WhatsApp solo para confirmar ---------- */
+document.addEventListener('click',e=>{const a=e.target.closest('#waSend');if(!a)return;const code=a.dataset.code;setTimeout(()=>{if(!$('#waSend'))return;
+ open(`<div class="dlghead"><h2>¡Pedido enviado! 💖</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
+ <p>Gracias por tu pedido <b>${esc(code)}</b>. Te respondemos por WhatsApp para confirmarlo y darte los datos del abono.</p>
+ <p class="muted">Puedes ver cómo va en <a href="#seguimiento">Mi pedido</a> con tu número de pedido y los últimos 4 dígitos de tu WhatsApp.</p>
+ <button class="btn pri" type="button" data-close style="width:100%">Listo</button>
+ <p class="small muted" style="text-align:center;margin-bottom:0">¿No se envió el mensaje? <a href="${esc(window.__waHref||'#')}" target="_blank" rel="noopener">Ábrelo otra vez</a></p>`)},700)});
+function waGate(){if(cart.length){openCart();toast('Envía tu cotización y luego confirmas por WhatsApp 💖');return}
+ open(`<div class="dlghead"><h2>¡Upss! 🩷</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
+ <p class="gatebig">Primero agrega tus productos</p>
+ <p>Por WhatsApp solo <b>confirmamos tu pedido y recibimos tu abono</b>. Para cotizar, escoge tus productos en el catálogo: ves tu precio al instante y te llega tu número de pedido.</p>
+ <ol class="gatesteps"><li><b>Escoge</b> tu producto, la cantidad y el laminado.</li><li><b>Envía</b> tu cotización desde el carrito.</li><li><b>Confirma</b> por WhatsApp y haz tu abono.</li></ol>
+ <button class="btn pri" type="button" id="gateCat" style="width:100%">Ir al catálogo</button>
+ <p class="small muted" style="text-align:center;margin-bottom:0">¿Tienes una duda antes de pedir? <button class="linkbtn" type="button" id="gateHelp">Déjanos tu mensaje aquí</button> y nosotras te escribimos por WhatsApp.</p>`)}
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-wagate]');if(!a||admin)return;e.preventDefault();waGate()});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='gateCat'){close();location.hash='#catalogo'}if(t.id==='gateHelp')supportDlg()});
+
 /* ---------- soporte ---------- */
 let supKind='';const SUPK=['Tengo un error en la página','Duda sobre un producto','Sobre mi pedido','Pagos','Otra cosa'];
 function supportDlg(done){
@@ -1070,7 +1090,7 @@ function supportDlg(done){
  <label for="sOrd">Número de pedido (si tienes)</label><input id="sOrd" placeholder="IP-1001" maxlength="20">
  <div class="row2"><div><label for="sName">Tu nombre</label><input id="sName" required value="${esc(cust?.name||'')}" autocomplete="name"></div><div><label for="sWa">Tu WhatsApp</label><input id="sWa" required inputmode="tel" value="${esc(cust?.wa||'')}" autocomplete="tel"></div></div>
  <button class="btn pri" style="width:100%;margin-top:16px">Enviar mensaje</button>
- <p class="small muted" style="text-align:center">¿Es urgente? <a href="${esc(waLink(S.wa,'¡Hola! Necesito ayuda con la página'))}" target="_blank" rel="noopener">Escríbenos directo al WhatsApp</a></p></form>`)}
+ <p class="small muted" style="text-align:center">Te respondemos por WhatsApp lo más pronto posible 💖</p></form>`)}
 $('#helpBtn').addEventListener('click',()=>supportDlg());
 document.addEventListener('submit',async e=>{if(e.target.id!=='supForm')return;e.preventDefault();
  const p={name:$('#sName').value.trim(),wa:$('#sWa').value.replace(/\D/g,''),kind:supKind||'Otra cosa',order:$('#sOrd').value.trim().toUpperCase(),msg:$('#sMsg').value.trim(),page:location.hash||'#inicio',dev:navigator.userAgent.slice(0,160),vid:noTrack()?'':VID};
@@ -1545,7 +1565,7 @@ function render(){
  document.querySelectorAll('#nav > a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+view));
  $('#ddCats').innerHTML=[['todos','Ver todo'],...CATS].map(([k,n])=>`<a href="#${k==='todos'?'catalogo':'cat-'+k}"${view==='catalogo'&&cat===k?' aria-current="true"':''}>${n}</a>`).join('');
  $('#navCat').classList.toggle('on',view==='catalogo');$('#helpBtn').hidden=view==='panel';$('#navCuenta').textContent=cust?'Mi cuenta':'Iniciar sesión';$('#navReg').hidden=!!cust||admin;$('#navCuenta').toggleAttribute('aria-current',view==='cuenta'&&(cust||authMode!=='registro'));$('#navReg').toggleAttribute('aria-current',view==='cuenta'&&!cust&&authMode==='registro');$('#navPanel').hidden=!admin;$('#navPanel').toggleAttribute('aria-current',view==='panel');
- $('#foot').innerHTML=`<div class="footgrid"><div><b>Impresos y Publicidad</b> · Medellín · Envíos a toda Colombia<br>WhatsApp <a href="${esc(waLink(S.wa,'¡Hola! Quiero información de impresos'))}" target="_blank" rel="noopener">${esc(S.wa.replace(/^57/,''))}</a> · Instagram <a href="https://instagram.com/${encodeURIComponent(S.ig)}" target="_blank" rel="noopener">@${esc(S.ig)}</a></div>
+ $('#foot').innerHTML=`<div class="footgrid"><div><b>Impresos y Publicidad</b> · Medellín · Envíos a toda Colombia<br>Instagram <a href="https://instagram.com/${encodeURIComponent(S.ig)}" target="_blank" rel="noopener">@${esc(S.ig)}</a></div>
   <nav class="footlinks" aria-label="Información legal"><a href="#terminos">Términos y condiciones</a><a href="#privacidad">Política de privacidad</a><a href="#seguimiento">Mi pedido</a></nav></div>
   <p class="copy">© ${new Date().getFullYear()} Impresos y Publicidad · Medellín, Colombia. Todos los derechos reservados. Las fotos, textos, diseños y el logo de esta página son propiedad de Impresos y Publicidad y no pueden usarse sin autorización.</p>`;
  if(h==='productos')document.getElementById('productos')?.scrollIntoView();
