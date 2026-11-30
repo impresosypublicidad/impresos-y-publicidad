@@ -1814,13 +1814,22 @@ if(LIVE){loadPublic().then(()=>sb.auth.getSession()).then(async({data})=>{if(dat
 /* Autocompletar direcciones: TomTom (clave restringida al dominio) + OpenStreetMap/Photon de respaldo */
 (function(){
  const UNIT=/\b(urbanizaci[oó]n|urb\.?|conjunto|unidad|edificio|torres?|residencial|condominio|ciudadela|parcelaci[oó]n|hacienda|mirador|reserva)\b/i;
- let tmr=null,seq=0;const TT_KEY='RVHSJhdbMaq1Ic8C1gqdHyC0Xir2eUDc';const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let tmr=null,seq=0;
+ const cap=w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();
+ function normQ(q){let t=' '+q.trim().replace(/\s+/g,' ')+' ';
+  const V=[[/(^|\s)(carrera|cra|kra|kr|cr|carr)\.?\s*(?=\d)/i,'Carrera '],[/(^|\s)(calle|cll|cl|clle)\.?\s*(?=\d)/i,'Calle '],[/(^|\s)(diagonal|diag|dg)\.?\s*(?=\d)/i,'Diagonal '],[/(^|\s)(transversal|transv|trans|tv|tr)\.?\s*(?=\d)/i,'Transversal '],[/(^|\s)(avenida|avda|av)\.?\s*(?=\d)/i,'Avenida '],[/(^|\s)(circular|cq|cir)\.?\s*(?=\d)/i,'Circular ']];
+  for(const [r,w] of V)t=t.replace(r,(m,a)=>a+w);
+  t=t.replace(/\s*(#|n[°º]\.?|no\.)\s*/gi,' # ');
+  t=t.replace(/(\d+)\s*([a-d])?\s*(sur|este|norte|oeste)(?![a-z])/gi,(m,n,l,d)=>n+(l?l.toUpperCase():'')+' '+cap(d));
+  t=t.replace(/(\d+)\s*([a-d])(?![a-z])/gi,(m,n,l)=>n+l.toUpperCase());
+  t=t.replace(/\s*-\s*/g,'-').replace(/\s+/g,' ').trim();return t}
+ const hasNum=t=>/#\s*\d/.test(t)||/^(Carrera|Calle|Diagonal|Transversal|Avenida|Circular) \S+ \d/.test(t);const TT_KEY='RVHSJhdbMaq1Ic8C1gqdHyC0Xir2eUDc';const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const sval=(id,v)=>{const e=document.getElementById(id);if(e&&v){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}};
  function lineOf(p){const st=[p.street,p.housenumber&&('# '+p.housenumber)].filter(Boolean).join(' ');
   const nm=p.name&&p.name!==p.street?p.name:'';return{title:nm||st||p.city||'',sub:[nm?st:'',p.district||p.locality,p.city||p.county,p.state].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(', '),st,nm}}
  function close(l){l.hidden=true;l.innerHTML=''}
  async function search(inp){
-  const q=inp.value.trim(),l=inp.parentNode.querySelector('.acl');if(!l)return;
+  const raw=inp.value.trim(),l=inp.parentNode.querySelector('.acl');if(!l)return;const nq=normQ(raw);inp.dataset.nq=nq;const q=nq.replace(/ # /g,' ');
   if(q.length<3){close(l);return}
   const my=++seq;
   try{
@@ -1833,18 +1842,20 @@ if(LIVE){loadPublic().then(()=>sb.auth.getSession()).then(async({data})=>{if(dat
    const [pl,tl]=await Promise.all([get(P+'limit=7&bbox=-75.95,5.95,-75.25,6.55'),TT_KEY?get(T+'limit=6&radius=45000'):null]);if(my!==seq)return;
    let list=phN(pl).concat(ttN(tl));
    // 2) si hay pocos, se busca en toda Colombia
-   if(list.length<4){const [pn,tn]=await Promise.all([get(P+'limit=6&location_bias_scale=0.3&bbox=-79.1,-4.3,-66.8,13.5'),TT_KEY?get(T+'limit=5'):null]);if(my!==seq)return;list=list.concat(phN(pn),ttN(tn))}
+   if(!list.length){const [pn,tn]=await Promise.all([get(P+'limit=6&location_bias_scale=0.3&bbox=-79.1,-4.3,-66.8,13.5'),TT_KEY?get(T+'limit=5'):null]);if(my!==seq)return;list=list.concat(phN(pn),ttN(tn))}
    const seen=new Set(),f=[];for(const x of list){const L=lineOf(x.properties),k=(L.title+'|'+(x.properties.city||'')).toLowerCase();if(seen.has(k))continue;seen.add(k);f.push(x);if(f.length>=8)break}
-   const own=`<button type="button" data-own="1" class="acown"><b>✏️ Usar «${esc(q)}» tal como lo escribí</b><span>Si no aparece en la lista, elige esta opción y completa los demás datos</span></button>`;
+   const own=`<button type="button" data-own="1" class="acown"><b>✏️ Usar «${esc(nq)}» tal como lo escribí</b><span>Si no aparece en la lista, elige esta opción y completa los demás datos</span></button>`;
    l.innerHTML=(f.length?'':'<div class="acx">No lo encontramos en el mapa, pero no hay problema 🩷</div>')+f.map((x,i)=>{const L=lineOf(x.properties);return `<button type="button" data-i="${i}"><b>${esc(L.title)}</b><span>${esc(L.sub)}</span></button>`}).join('')+own;
    l._f=f;l.hidden=false;
   }catch(e){close(l)}
  }
  function pick(inp,p){
-  const pre=inp.dataset.pre,L=lineOf(p);
+  const pre=inp.dataset.pre,L=lineOf(p),nq=inp.dataset.nq||'';
   inp.value=[L.nm&&!UNIT.test(L.nm)?L.nm:'',L.st].filter(Boolean).join(', ')||L.nm||L.title;
-  sval(pre+'barrio',p.district||p.locality||'');
-  sval(pre+'city',p.city||p.county||'');
+  if(hasNum(nq)){const sn=(nq.match(/^(Carrera|Calle|Diagonal|Transversal|Avenida|Circular) \S+/)||[''])[0].toLowerCase();const rs=(p.street||'').toLowerCase();if(!p.housenumber||!sn||rs.indexOf(sn)!==0)inp.value=nq}
+  const bar=p.district||p.locality||'',city=p.city||p.county||'';
+  if(document.getElementById(pre+'barrio')||document.getElementById(pre+'city')){sval(pre+'barrio',bar);sval(pre+'city',city)}
+  else inp.value=[inp.value,bar,city].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(', ');
   if(L.nm&&UNIT.test(L.nm)){const c=document.getElementById(pre+'unit');if(c&&!c.checked){c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}))}
    const b=document.getElementById(pre+'unitBox');if(b)b.hidden=false;sval(pre+'unidad',L.nm);if(!L.st)inp.value=L.nm}
   inp.dispatchEvent(new Event('input',{bubbles:true}));
@@ -1852,7 +1863,7 @@ if(LIVE){loadPublic().then(()=>sb.auth.getSession()).then(async({data})=>{if(dat
  document.addEventListener('input',e=>{const t=e.target;if(!t.classList||!t.classList.contains('acaddr')||e.isTrusted===false)return;clearTimeout(tmr);tmr=setTimeout(()=>search(t),350)});
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.acl button');
   if(b){const l=b.parentNode,inp=l.parentNode.querySelector('.acaddr');
-  if(b.dataset.own){const v=inp.value.trim(),pre=inp.dataset.pre;if(UNIT.test(v)){const c=document.getElementById(pre+'unit');if(c&&!c.checked){c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}))}const bx=document.getElementById(pre+'unitBox');if(bx)bx.hidden=false;sval(pre+'unidad',v);inp.value='';inp.placeholder='Ahora escribe la calle o carrera, ej.: Calle 40 Sur # 43-20'}}
+  if(b.dataset.own){const v=normQ(inp.value.trim()),pre=inp.dataset.pre;if(!UNIT.test(v))inp.value=v;if(UNIT.test(v)){const c=document.getElementById(pre+'unit');if(c&&!c.checked){c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}))}const bx=document.getElementById(pre+'unitBox');if(bx)bx.hidden=false;sval(pre+'unidad',v);inp.value='';inp.placeholder='Ahora escribe la calle o carrera, ej.: Calle 40 Sur # 43-20'}}
   else pick(inp,l._f[+b.dataset.i].properties);close(l);seq++;inp.focus();return}
   document.querySelectorAll('.acl:not([hidden])').forEach(l=>{if(!l.parentNode.contains(e.target))close(l)})});
  document.addEventListener('keydown',e=>{const t=e.target;if(!t.classList||!t.classList.contains('acaddr'))return;const l=t.parentNode.querySelector('.acl');if(!l||l.hidden)return;
