@@ -297,6 +297,11 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .helpbtn svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.helpbtn:hover{background:var(--c1d)}.helpbtn:focus-visible{outline:3px solid var(--c1d);outline-offset:3px}
 .ov.on~.helpbtn{display:none}
 @media(max-width:600px){.helpbtn span{display:none}.helpbtn{padding:12px}.phead .av.xl{width:60px;height:60px}}
+.acw{position:relative}.acl{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px rgba(214,69,127,.18);overflow:hidden;max-height:320px;overflow-y:auto}
+.acl button{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line);padding:11px 15px;cursor:pointer;font:inherit;color:var(--ink)}
+.acl button:last-child{border-bottom:0}.acl button:hover,.acl button.on{background:var(--soft)}
+.acl b{display:block;font-size:15px}.acl span{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.acl .acx{padding:11px 15px;font-size:13px;color:var(--mut)}.achint{display:block;margin:-4px 0 8px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -534,7 +539,7 @@ const mapsOf=()=>S.sched.map&&/^https:\/\//.test(S.sched.map)?S.sched.map:/\d/.t
 const pickCard=()=>`<div class="pickcard"><span class="pin">${icon(HOWI.recogida[2])}</span><div><span class="small">Recoges tu pedido en</span><b class="paddr">${esc(S.sched.pickup)}</b><span class="small"><b>Horario:</b> ${esc(S.sched.hours)}</span>${mapsOf()?`<a class="btn alt sm" href="${esc(mapsOf())}" target="_blank" rel="noopener">Ver en Google Maps</a>`:''}</div></div>`;
 function addrFields(pre,d){d=d||{};const v=k=>esc(d[k]||'');
  return `<div class="row2"><div><label for="${pre}city" id="${pre}cityL">Municipio</label><input id="${pre}city" value="${v('city')}" autocomplete="address-level2" placeholder="Ej.: Envigado"></div><div><label for="${pre}barrio">Barrio</label><input id="${pre}barrio" value="${v('barrio')}" placeholder="Ej.: El Trianón"></div></div>
- <label for="${pre}addr">Dirección</label><input id="${pre}addr" value="${v('addr')}" autocomplete="street-address" placeholder="Ej.: Calle 40 Sur # 43-20">
+ <label for="${pre}addr">Dirección</label><div class="acw"><input id="${pre}addr" class="acaddr" data-pre="${pre}" value="${v('addr')}" autocomplete="off" placeholder="Escribe la dirección, urbanización o lugar"><div class="acl" hidden></div></div><span class="small muted achint">Escribe y elige de la lista, o escríbela completa si no aparece.</span>
  <label for="${pre}ref">Punto de referencia (opcional)</label><input id="${pre}ref" value="${v('ref')}" placeholder="Ej.: frente al parque, portería azul">
  <label class="toggle unitT"><input type="checkbox" id="${pre}unit" ${d.unit?'checked':''}><span><b>Vivo en unidad, conjunto o edificio</b><br><span class="small muted">Opcional. Si vives en casa, déjalo sin marcar.</span></span></label>
  <div id="${pre}unitBox" class="row3"${d.unit?'':' hidden'}><div><label for="${pre}unidad">Nombre de la unidad o urbanización</label><input id="${pre}unidad" value="${v('unidad')}"></div><div><label for="${pre}torre">Torre o bloque</label><input id="${pre}torre" value="${v('torre')}"></div><div><label for="${pre}apto">Apartamento</label><input id="${pre}apto" value="${v('apto')}" inputmode="numeric"></div></div>`}
@@ -1752,6 +1757,46 @@ saveCart();render();
 if(LIVE){loadPublic().then(()=>sb.auth.getSession()).then(async({data})=>{if(data.session){const ok=await enterAdmin(true);if(!ok)await loadCustomer();if(cust)identifyV()}}).catch(()=>{}).finally(()=>{authChecking=false;render()});
  sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>open(`<div class="dlghead"><h2>Nueva contraseña</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div><form id="newPass"><label for="np1">Escribe tu nueva contraseña</label><input id="np1" type="password" minlength="6" required autocomplete="new-password"><button class="btn pri" style="width:100%;margin-top:14px">Guardar contraseña</button></form>`),300)});setInterval(()=>{if(admin&&!document.hidden)refreshOrders()},60000)}
 }
+
+/* Autocompletar direcciones (OpenStreetMap / Photon, gratis, sin llave) */
+(function(){
+ const UNIT=/\b(urbanizaci[oó]n|urb\.?|conjunto|unidad|edificio|torres?|residencial|condominio|ciudadela|parcelaci[oó]n|hacienda|mirador|reserva)\b/i;
+ let tmr=null,seq=0;const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const sval=(id,v)=>{const e=document.getElementById(id);if(e&&v){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}};
+ function lineOf(p){const st=[p.street,p.housenumber&&('# '+p.housenumber)].filter(Boolean).join(' ');
+  const nm=p.name&&p.name!==p.street?p.name:'';return{title:nm||st||p.city||'',sub:[nm?st:'',p.district||p.locality,p.city||p.county,p.state].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(', '),st,nm}}
+ function close(l){l.hidden=true;l.innerHTML=''}
+ async function search(inp){
+  const q=inp.value.trim(),l=inp.parentNode.querySelector('.acl');if(!l)return;
+  if(q.length<3){close(l);return}
+  const my=++seq;
+  try{
+   const u='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&lat=6.2&lon=-75.58&location_bias_scale=0.3&limit=8&lang=default&bbox=-79.1,-4.3,-66.8,13.5';
+   const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();if(my!==seq)return;
+   const f=(j.features||[]).filter(x=>(x.properties||{}).countrycode==='CO');
+   if(!f.length){l.innerHTML='<div class="acx">No encontramos esa dirección. Escríbela completa, no hay problema 🩷</div>';l.hidden=false;return}
+   l.innerHTML=f.map((x,i)=>{const L=lineOf(x.properties);return `<button type="button" data-i="${i}"><b>${esc(L.title)}</b><span>${esc(L.sub)}</span></button>`}).join('');
+   l._f=f;l.hidden=false;
+  }catch(e){close(l)}
+ }
+ function pick(inp,p){
+  const pre=inp.dataset.pre,L=lineOf(p);
+  inp.value=[L.nm&&!UNIT.test(L.nm)?L.nm:'',L.st].filter(Boolean).join(', ')||L.nm||L.title;
+  sval(pre+'barrio',p.district||p.locality||'');
+  sval(pre+'city',p.city||p.county||'');
+  if(L.nm&&UNIT.test(L.nm)){const c=document.getElementById(pre+'unit');if(c&&!c.checked){c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}))}
+   const b=document.getElementById(pre+'unitBox');if(b)b.hidden=false;sval(pre+'unidad',L.nm);if(!L.st)inp.value=L.nm}
+  inp.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ document.addEventListener('input',e=>{const t=e.target;if(!t.classList||!t.classList.contains('acaddr')||e.isTrusted===false)return;clearTimeout(tmr);tmr=setTimeout(()=>search(t),350)});
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.acl button');
+  if(b){const l=b.parentNode,inp=l.parentNode.querySelector('.acaddr');pick(inp,l._f[+b.dataset.i].properties);close(l);seq++;return}
+  document.querySelectorAll('.acl:not([hidden])').forEach(l=>{if(!l.parentNode.contains(e.target))close(l)})});
+ document.addEventListener('keydown',e=>{const t=e.target;if(!t.classList||!t.classList.contains('acaddr'))return;const l=t.parentNode.querySelector('.acl');if(!l||l.hidden)return;
+  const bs=[...l.querySelectorAll('button')];let k=bs.findIndex(b=>b.classList.contains('on'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();k=e.key==='ArrowDown'?Math.min(bs.length-1,k+1):Math.max(0,k-1);bs.forEach((b,i)=>b.classList.toggle('on',i===k))}
+  else if(e.key==='Enter'&&k>=0){e.preventDefault();bs[k].click()}else if(e.key==='Escape')close(l)});
+})();
 </script>
 </body>
 </html>
