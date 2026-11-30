@@ -301,7 +301,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .acl button{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line);padding:11px 15px;cursor:pointer;font:inherit;color:var(--ink)}
 .acl button:last-child{border-bottom:0}.acl button:hover,.acl button.on{background:var(--soft)}
 .acl b{display:block;font-size:15px}.acl span{display:block;font-size:13px;color:var(--mut);margin-top:2px}
-.acl .acx{padding:11px 15px;font-size:13px;color:var(--mut)}.achint{display:block;margin:-4px 0 8px}
+.acl .acown b{color:var(--c1)}.acl .acx{padding:11px 15px;font-size:13px;color:var(--mut)}.achint{display:block;margin:-4px 0 8px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -1758,10 +1758,10 @@ if(LIVE){loadPublic().then(()=>sb.auth.getSession()).then(async({data})=>{if(dat
  sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>open(`<div class="dlghead"><h2>Nueva contraseña</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div><form id="newPass"><label for="np1">Escribe tu nueva contraseña</label><input id="np1" type="password" minlength="6" required autocomplete="new-password"><button class="btn pri" style="width:100%;margin-top:14px">Guardar contraseña</button></form>`),300)});setInterval(()=>{if(admin&&!document.hidden)refreshOrders()},60000)}
 }
 
-/* Autocompletar direcciones (OpenStreetMap / Photon, gratis, sin llave) */
+/* Autocompletar direcciones: TomTom (clave restringida al dominio) + OpenStreetMap/Photon de respaldo */
 (function(){
  const UNIT=/\b(urbanizaci[oó]n|urb\.?|conjunto|unidad|edificio|torres?|residencial|condominio|ciudadela|parcelaci[oó]n|hacienda|mirador|reserva)\b/i;
- let tmr=null,seq=0;const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let tmr=null,seq=0;const TT_KEY='RVHSJhdbMaq1Ic8C1gqdHyC0Xir2eUDc';const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const sval=(id,v)=>{const e=document.getElementById(id);if(e&&v){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}};
  function lineOf(p){const st=[p.street,p.housenumber&&('# '+p.housenumber)].filter(Boolean).join(' ');
   const nm=p.name&&p.name!==p.street?p.name:'';return{title:nm||st||p.city||'',sub:[nm?st:'',p.district||p.locality,p.city||p.county,p.state].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(', '),st,nm}}
@@ -1771,11 +1771,15 @@ if(LIVE){loadPublic().then(()=>sb.auth.getSession()).then(async({data})=>{if(dat
   if(q.length<3){close(l);return}
   const my=++seq;
   try{
-   const u='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&lat=6.2&lon=-75.58&location_bias_scale=0.3&limit=8&lang=default&bbox=-79.1,-4.3,-66.8,13.5';
-   const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();if(my!==seq)return;
-   const f=(j.features||[]).filter(x=>(x.properties||{}).countrycode==='CO');
-   if(!f.length){l.innerHTML='<div class="acx">No encontramos esa dirección. Escríbela completa, no hay problema 🩷</div>';l.hidden=false;return}
-   l.innerHTML=f.map((x,i)=>{const L=lineOf(x.properties);return `<button type="button" data-i="${i}"><b>${esc(L.title)}</b><span>${esc(L.sub)}</span></button>`}).join('');
+   const pu='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&lat=6.2&lon=-75.58&location_bias_scale=0.3&limit=6&lang=default&bbox=-79.1,-4.3,-66.8,13.5';
+   const tu='https://api.tomtom.com/search/2/search/'+encodeURIComponent(q)+'.json?key='+TT_KEY+'&countrySet=CO&language=es-ES&typeahead=true&limit=6&lat=6.2&lon=-75.58';
+   const get=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
+   const [tj,pj]=await Promise.all([TT_KEY?get(tu):null,get(pu)]);if(my!==seq)return;
+   const tt=((tj&&tj.results)||[]).map(x=>{const a=x.address||{};return{properties:{name:(x.poi&&x.poi.name)||'',street:a.streetName||'',housenumber:a.streetNumber||'',district:a.municipalitySubdivision||'',city:a.municipality||a.localName||'',state:a.countrySubdivision||'',countrycode:'CO'}}});
+   const ph=((pj&&pj.features)||[]).filter(x=>(x.properties||{}).countrycode==='CO');
+   const seen=new Set(),f=[];for(const x of tt.concat(ph)){const L=lineOf(x.properties),k=(L.title+'|'+(x.properties.city||'')).toLowerCase();if(seen.has(k))continue;seen.add(k);f.push(x);if(f.length>=8)break}
+   const own=`<button type="button" data-own="1" class="acown"><b>✏️ Usar «${esc(q)}» tal como lo escribí</b><span>Si no aparece en la lista, elige esta opción y completa los demás datos</span></button>`;
+   l.innerHTML=(f.length?'':'<div class="acx">No lo encontramos en el mapa, pero no hay problema 🩷</div>')+f.map((x,i)=>{const L=lineOf(x.properties);return `<button type="button" data-i="${i}"><b>${esc(L.title)}</b><span>${esc(L.sub)}</span></button>`}).join('')+own;
    l._f=f;l.hidden=false;
   }catch(e){close(l)}
  }
@@ -1790,7 +1794,9 @@ if(LIVE){loadPublic().then(()=>sb.auth.getSession()).then(async({data})=>{if(dat
  }
  document.addEventListener('input',e=>{const t=e.target;if(!t.classList||!t.classList.contains('acaddr')||e.isTrusted===false)return;clearTimeout(tmr);tmr=setTimeout(()=>search(t),350)});
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.acl button');
-  if(b){const l=b.parentNode,inp=l.parentNode.querySelector('.acaddr');pick(inp,l._f[+b.dataset.i].properties);close(l);seq++;return}
+  if(b){const l=b.parentNode,inp=l.parentNode.querySelector('.acaddr');
+  if(b.dataset.own){const v=inp.value.trim(),pre=inp.dataset.pre;if(UNIT.test(v)){const c=document.getElementById(pre+'unit');if(c&&!c.checked){c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}))}const bx=document.getElementById(pre+'unitBox');if(bx)bx.hidden=false;sval(pre+'unidad',v);inp.value='';inp.placeholder='Ahora escribe la calle o carrera, ej.: Calle 40 Sur # 43-20'}}
+  else pick(inp,l._f[+b.dataset.i].properties);close(l);seq++;inp.focus();return}
   document.querySelectorAll('.acl:not([hidden])').forEach(l=>{if(!l.parentNode.contains(e.target))close(l)})});
  document.addEventListener('keydown',e=>{const t=e.target;if(!t.classList||!t.classList.contains('acaddr'))return;const l=t.parentNode.querySelector('.acl');if(!l||l.hidden)return;
   const bs=[...l.querySelectorAll('button')];let k=bs.findIndex(b=>b.classList.contains('on'));
