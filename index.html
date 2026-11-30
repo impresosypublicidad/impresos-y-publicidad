@@ -1824,13 +1824,17 @@ if(LIVE){loadPublic().then(()=>sb.auth.getSession()).then(async({data})=>{if(dat
   if(q.length<3){close(l);return}
   const my=++seq;
   try{
-   const pu='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&lat=6.2&lon=-75.58&location_bias_scale=0.3&limit=6&lang=default&bbox=-79.1,-4.3,-66.8,13.5';
-   const tu='https://api.tomtom.com/search/2/search/'+encodeURIComponent(q)+'.json?key='+TT_KEY+'&countrySet=CO&language=es-ES&typeahead=true&limit=6&lat=6.2&lon=-75.58';
+   const P='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&lang=default&lat=6.2&lon=-75.58&';
+   const T='https://api.tomtom.com/search/2/search/'+encodeURIComponent(q)+'.json?key='+TT_KEY+'&countrySet=CO&language=es-ES&typeahead=true&lat=6.2&lon=-75.58&';
    const get=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
-   const [tj,pj]=await Promise.all([TT_KEY?get(tu):null,get(pu)]);if(my!==seq)return;
-   const tt=((tj&&tj.results)||[]).map(x=>{const a=x.address||{};return{properties:{name:(x.poi&&x.poi.name)||'',street:a.streetName||'',housenumber:a.streetNumber||'',district:a.municipalitySubdivision||'',city:a.municipality||a.localName||'',state:a.countrySubdivision||'',countrycode:'CO'}}});
-   const ph=((pj&&pj.features)||[]).filter(x=>(x.properties||{}).countrycode==='CO');
-   const seen=new Set(),f=[];for(const x of tt.concat(ph)){const L=lineOf(x.properties),k=(L.title+'|'+(x.properties.city||'')).toLowerCase();if(seen.has(k))continue;seen.add(k);f.push(x);if(f.length>=8)break}
+   const ttN=j=>((j&&j.results)||[]).map(x=>{const a=x.address||{};return{properties:{name:(x.poi&&x.poi.name)||'',street:a.streetName||'',housenumber:a.streetNumber||'',district:a.municipalitySubdivision||'',city:a.municipality||a.localName||'',state:a.countrySubdivision||'',countrycode:'CO'}}});
+   const phN=j=>((j&&j.features)||[]).filter(x=>(x.properties||{}).countrycode==='CO');
+   // 1) primero el Valle de Aburrá y alrededores
+   const [pl,tl]=await Promise.all([get(P+'limit=7&bbox=-75.95,5.95,-75.25,6.55'),TT_KEY?get(T+'limit=6&radius=45000'):null]);if(my!==seq)return;
+   let list=phN(pl).concat(ttN(tl));
+   // 2) si hay pocos, se busca en toda Colombia
+   if(list.length<4){const [pn,tn]=await Promise.all([get(P+'limit=6&location_bias_scale=0.3&bbox=-79.1,-4.3,-66.8,13.5'),TT_KEY?get(T+'limit=5'):null]);if(my!==seq)return;list=list.concat(phN(pn),ttN(tn))}
+   const seen=new Set(),f=[];for(const x of list){const L=lineOf(x.properties),k=(L.title+'|'+(x.properties.city||'')).toLowerCase();if(seen.has(k))continue;seen.add(k);f.push(x);if(f.length>=8)break}
    const own=`<button type="button" data-own="1" class="acown"><b>✏️ Usar «${esc(q)}» tal como lo escribí</b><span>Si no aparece en la lista, elige esta opción y completa los demás datos</span></button>`;
    l.innerHTML=(f.length?'':'<div class="acx">No lo encontramos en el mapa, pero no hay problema 🩷</div>')+f.map((x,i)=>{const L=lineOf(x.properties);return `<button type="button" data-i="${i}"><b>${esc(L.title)}</b><span>${esc(L.sub)}</span></button>`}).join('')+own;
    l._f=f;l.hidden=false;
