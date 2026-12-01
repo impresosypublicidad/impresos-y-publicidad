@@ -1155,12 +1155,98 @@ const DSZ=[['pequeno','Pequeño','30×30 cm'],['mediano','Mediano','50×40 cm'],
 function domiDef(){let d={};try{d=JSON.parse(localStorage.getItem('ip-domi')||'{}')}catch(e){}return Object.assign({brand:'Impresos y Publicidad Medellín',rem:'María José',tel:'3054435259',from:'Carrera 40A # 47 Sur-28, El Trianón, Envigado',fromNotes:'Apto 201 · Diagonal a la Ferretería Necoclí',pygWa:''},d)}
 
 function domiHist(){try{return JSON.parse(localStorage.getItem('ip-domis')||'[]')}catch(e){return[]}}
-function panelDomis(){const pend=S.orders.filter(o=>o.how&&o.how!=='recogida'&&!o.domi&&!['entregado','cancelado'].includes(o.status)).sort(sortO);
+function panelDomis(){const pend=S.orders.filter(o=>o.how==='domicilio'&&!o.domi&&!['entregado','cancelado'].includes(o.status)).sort(sortO);
  const done=S.orders.filter(o=>o.domi).map(o=>({...o.domi,code:o.code})).concat(domiHist()).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30);
  const zs=Object.fromEntries(DSZ.map(z=>[z[0],z[1]]));
  return `<div class="box" style="text-align:center;padding:26px 18px"><h2 style="margin:0 0 6px">📦 Programar domicilios</h2><p class="muted" style="margin:0 0 16px">Llena el domicilio con los mismos datos de Logística PYG. Tu dirección de recogida ya sale lista.</p><button class="btn pri" type="button" id="newDomi" style="font-size:18px;padding:14px 28px">📦 Programar domicilio</button></div>
  <div class="box"><h3 style="margin-top:0">Pedidos con domicilio sin programar <span class="pill">${pend.length}</span></h3>${pend.length?pend.map(o=>{const c=custOf(o);return `<div class="dline"><div class="dinfo"><b>${esc(o.code)} · ${esc(c&&c.brand||o.name)}</b><span class="small">${esc(stName(o))}${o.zone?' · '+esc(o.zone):''}</span>${o.addr?`<span class="small muted">${esc(o.addr)}</span>`:''}</div><div class="acts"><button class="btn sm" type="button" data-domi="${esc(o.code)}">📦 Programar</button></div></div>`}).join(''):'<p class="small muted" style="margin:0">No hay pedidos de domicilio pendientes por programar 🩷</p>'}</div>
  <div class="box"><h3 style="margin-top:0">Domicilios programados</h3>${done.length?done.map((d,i)=>`<div class="dline"><div class="dinfo"><b>${d.code?esc(d.code)+' · ':''}${esc(d.to||'Sin nombre')}</b><span class="small">${esc(d.addr||'')}</span><span class="small muted">${d.date?esc(new Date(d.date+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short'})):''} · ${esc(zs[d.size]||'')} · ${d.cod?'Cobrar '+fmt(d.cod):'Pagado'} · programado ${ago(d.at)}</span></div><div class="acts">${d.code?`<button class="btn alt sm" type="button" data-domi="${esc(d.code)}">Ver</button>`:`<button class="btn alt sm" type="button" data-dagain="${i}">Copiar otra vez</button>`}</div></div>`).join(''):'<p class="small muted" style="margin:0">Aquí te van quedando los domicilios que programes.</p>'}</div>`}
+
+
+// Formulario de envío que llena la clienta
+const sfParams=()=>{const q=(location.hash.split('?')[1]||'');const u=new URLSearchParams(q);return{c:(u.get('c')||'').toUpperCase(),t:u.get('t')||''}};
+function sfLocal(){try{return JSON.parse(localStorage.getItem('ip-sf')||'{}')}catch(e){return{}}}
+function sfLocalSave(m){try{localStorage.setItem('ip-sf',JSON.stringify(m))}catch(e){}}
+let SFV=null;
+function viewEnvForm(){const {c,t}=sfParams();
+ setTimeout(async()=>{let r=null;if(LIVE){try{const{data}=await sb.rpc('shipping_form_get',{p_code:c,p_token:t});r=data}catch(e){}}else{const m=sfLocal()[c];if(m&&m.token===t)r={code:c,hint:m.hint,filled:!!m.filled_at,data:m.data||{}}}
+  SFV=r;const el=$('#sfBox');if(!el)return;
+  if(!r){el.innerHTML='<div class="notice"><strong>Este link no es válido o ya venció.</strong> Escríbenos y te enviamos uno nuevo 🩷</div>';return}
+  const d={...(r.hint||{}),...(r.data||{})};const v=k=>esc(d[k]||'');
+  el.innerHTML=`${r.filled?'<div class="okmsg">Ya recibimos tus datos 💖 Si necesitas corregir algo, cámbialo y vuelve a enviar.</div>':''}
+  <form id="sfForm"><p class="muted" style="margin-top:0">Pedido <b>${esc(r.code)}</b> · llena tus datos tal como deben ir en la guía de envío.</p>
+  <label for="sfname">Nombre completo *</label><input id="sfname" value="${v('name')}" required autocomplete="name">
+  <div class="row2"><div><label for="sfcc">Cédula *</label><input id="sfcc" value="${v('cc')}" inputmode="numeric" required></div><div><label for="sftel">Celular *</label><input id="sftel" value="${v('tel')}" inputmode="tel" required autocomplete="tel"></div></div>
+  <div class="row2"><div><label for="sfcity">Ciudad o municipio *</label><input id="sfcity" value="${v('city')}" required placeholder="Ej.: Pereira"></div><div><label for="sfdep">Departamento *</label><input id="sfdep" value="${v('dep')}" required placeholder="Ej.: Risaralda"></div></div>
+  <label for="sfaddr">Dirección *</label><div class="acw"><input id="sfaddr" class="acaddr" data-pre="sf" data-scope="co" value="${v('addr')}" autocomplete="off" required placeholder="Ej.: Carrera 8 # 20-15"><div class="acl" hidden></div></div><span class="small muted achint">Escribe primero tu ciudad para que te salgan las direcciones de allá.</span>
+  <div class="row2"><div><label for="sfbarrio">Barrio *</label><input id="sfbarrio" value="${v('barrio')}" required></div><div><label for="sfref">Punto de referencia</label><input id="sfref" value="${v('ref')}" placeholder="Ej.: casa esquinera, portería azul"></div></div>
+  <p class="small muted">Usamos estos datos solo para hacer tu envío.</p>
+  <button class="btn pri" style="width:100%;margin-top:6px">Enviar mis datos</button></form>`},0);
+ return `<section class="band"><div class="wrap track" style="max-width:640px"><h1>Datos para tu envío 🚚</h1><div id="sfBox"><p class="muted">Cargando…</p></div></div></section>`}
+document.addEventListener('submit',async e=>{if(e.target.id!=='sfForm')return;e.preventDefault();const {c,t}=sfParams();
+ const g=id=>($('#'+id)?.value||'').trim();const d={name:g('sfname'),cc:g('sfcc').replace(/\D/g,''),tel:g('sftel').replace(/\D/g,''),city:g('sfcity'),dep:g('sfdep'),addr:g('sfaddr'),barrio:g('sfbarrio'),ref:g('sfref')};
+ if(d.name.length<3||d.tel.length<7||d.addr.length<4||d.city.length<2||d.cc.length<5){toast('Revisa que todos los datos estén completos');return}
+ const btn=e.target.querySelector('button.pri');btn.disabled=true;btn.textContent='Enviando…';let ok=false;
+ if(LIVE){try{const{data}=await sb.rpc('shipping_form_submit',{p_code:c,p_token:t,p:d});ok=data===true}catch(err){}}
+ else{const m=sfLocal();if(m[c]&&m[c].token===t){m[c].data=d;m[c].filled_at=new Date().toISOString();sfLocalSave(m);ok=true}}
+ if(!ok){btn.disabled=false;btn.textContent='Enviar mis datos';toast('No se pudo enviar. Revisa tu internet e inténtalo de nuevo');return}
+ $('#sfBox').innerHTML=`<div class="box" style="text-align:center;padding:28px"><div style="font-size:46px">💖</div><h2 style="margin:6px 0">¡Listo, ${esc(d.name.split(' ')[0])}!</h2><p class="muted">Ya tenemos tus datos. Cuando despachemos tu pedido te enviamos el número de guía por WhatsApp.</p><a class="btn alt" href="#seguimiento">Ver cómo va mi pedido</a></div>`});
+// panel: crear link y leer respuestas
+let SF={};
+function sfTok(){const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a,b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('')}
+async function sfCreate(code,hint){const token=sfTok();
+ if(LIVE){const{error}=await sb.from('shipping_forms').upsert({code,token,hint,data:null,filled_at:null});if(error){toast('No se pudo crear el link. ¿Ya corriste la actualización 7 en Supabase?');return null}}
+ else{const m=sfLocal();m[code]={token,hint};sfLocalSave(m)}
+ return token}
+async function sfLoad(){let rows=[];
+ if(LIVE){const{data,error}=await sb.from('shipping_forms').select('code,data,filled_at').not('filled_at','is',null);if(!error)rows=data||[]}
+ else rows=Object.entries(sfLocal()).filter(([k,v])=>v.filled_at).map(([code,v])=>({code,data:v.data,filled_at:v.filled_at}));
+ let changed=false;
+ rows.forEach(r=>{SF[r.code]=r;const o=S.orders.find(q=>q.code===r.code);
+  if(o){const e=o.envio||{};if(!e.formAt||e.formAt<r.filled_at){o.envio={...e,...r.data,formAt:r.filled_at,fromClient:true,at:e.at||r.filled_at};changed=true}}
+  else{const h=envHist();const x=h.find(z=>z.sf===r.code);if(x&&(!x.formAt||x.formAt<r.filled_at)){Object.assign(x,r.data,{formAt:r.filled_at,fromClient:true});envSaveHist(h);changed=true}}});
+ if(changed){save();render()}}
+// Envíos nacionales
+const CARRIERS={'Interrapidísimo':'https://www.interrapidisimo.com/','Servientrega':'https://www.servientrega.com/','Coordinadora':'https://coordinadora.com/','Envía':'https://envia.co/','Otra':''};
+function envHist(){try{return JSON.parse(localStorage.getItem('ip-envios')||'[]')}catch(e){return[]}}
+function envSaveHist(h){try{localStorage.setItem('ip-envios',JSON.stringify(h.slice(0,200)))}catch(e){}}
+let envRef=null;
+function envAll(){return S.orders.filter(o=>o.envio).map(o=>({...o.envio,code:o.code,ref:'o:'+o.code})).concat(envHist().map(e=>({...e,ref:'l:'+e.id}))).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')))}
+function envioDlg(ref){envRef=ref||'';let o=null,x={};
+ if(ref&&ref.startsWith('o:')){o=S.orders.find(q=>q.code===ref.slice(2));if(!o)return;x=o.envio||{}}
+ else if(ref&&ref.startsWith('l:')){x=envHist().find(e=>e.id===ref.slice(2))||{}}
+ const ad=o&&o.ad||{},c=o?custOf(o):null;const today=new Date(Date.now()-5*3600e3).toISOString().slice(0,10);
+ const v=(k,d)=>esc(x[k]!=null?x[k]:(d||''));
+ open(`<div class="dlghead"><div><h2>🚚 Envío nacional</h2><p class="small muted" style="margin:2px 0 0">${o?'Pedido '+esc(o.code)+' · ':''}datos para la transportadora y la guía</p></div><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
+ <div class="box" style="margin-top:0"><h3 style="margin-top:0">Datos de la clienta</h3>
+ <label for="enName">Nombre completo</label><input id="enName" value="${v('name',o?o.name:'')}" placeholder="Como sale en la cédula">
+ <div class="row2"><div><label for="enCc">Cédula</label><input id="enCc" value="${v('cc')}" inputmode="numeric"></div><div><label for="enTel">Celular</label><input id="enTel" value="${v('tel',o?String(o.wa||'').replace(/\D/g,'').replace(/^57(?=3\d{9}$)/,''):'')}" inputmode="numeric"></div></div>
+ <div class="row2"><div><label for="encity">Ciudad o municipio</label><input id="encity" value="${v('city',ad.city)}" placeholder="Ej.: Pereira"></div><div><label for="endep">Departamento</label><input id="endep" value="${v('dep')}" placeholder="Ej.: Risaralda"></div></div>
+ <label for="enaddr">Dirección</label><div class="acw"><input id="enaddr" class="acaddr" data-pre="en" data-scope="co" value="${v('addr',ad.addr)}" autocomplete="off" placeholder="Escribe primero la ciudad y luego la dirección"><div class="acl" hidden></div></div>
+ <div class="row2"><div><label for="enbarrio">Barrio</label><input id="enbarrio" value="${v('barrio',ad.barrio)}"></div><div><label for="enRef">Punto de referencia</label><input id="enRef" value="${v('ref',[ad.unit?[ad.unidad,ad.torre&&'Torre '+ad.torre,ad.apto&&'Apto '+ad.apto].filter(Boolean).join(', '):'',ad.ref].filter(Boolean).join(' · '))}"></div></div></div>
+ <div class="box"><h3 style="margin-top:0">Envío</h3>
+ <div class="row2"><div><label for="enCar">Transportadora</label><select id="enCar">${Object.keys(CARRIERS).map(k=>`<option${(x.carrier||'Interrapidísimo')===k?' selected':''}>${k}</option>`).join('')}</select></div><div><label for="enDate">Fecha de envío</label><input id="enDate" type="date" value="${v('date',today)}"></div></div>
+ <div class="row2"><div><label for="enCost">Valor del envío (opcional)</label><input id="enCost" value="${v('cost',o&&!o.feePending&&o.fee?o.fee:'')}" inputmode="numeric"></div><div><label for="enCod">Cobrar al recibir (opcional)</label><input id="enCod" value="${v('cod')}" inputmode="numeric" placeholder="0 si ya pagó"></div></div>
+ <label for="enGuia">Número de guía</label><input id="enGuia" value="${v('guia')}" inputmode="numeric" placeholder="Lo escribes cuando lleves el paquete" style="font-size:18px;font-weight:700">
+ <label for="enNotes">Notas (opcional)</label><input id="enNotes" value="${v('notes',o?o.items.map(i=>i.qtyFinal+' '+i.name).join(', '):'')}" placeholder="Qué va en el paquete"></div>
+ <div class="acts" style="flex-wrap:wrap"><button class="btn pri" type="button" id="enSave">Guardar envío</button><button class="btn" type="button" id="enSendG">📲 Enviar guía a la clienta</button><button class="btn alt" type="button" id="enAsk">📋 Enviar link para que llene sus datos</button><button class="btn alt" type="button" id="enCopy">Copiar datos</button>${x.at&&ref&&ref.startsWith('l:')?'<button class="btn alt" type="button" id="enDel">Borrar</button>':''}</div>
+ ${x.sentAt?`<p class="small muted" style="margin-top:8px">Guía enviada a la clienta ${ago(x.sentAt)}.</p>`:''}`,true)}
+function envRead(){const g=id=>($('#'+id)?.value||'').trim();return{name:g('enName'),cc:g('enCc').replace(/[^\d]/g,''),tel:g('enTel').replace(/\D/g,''),city:g('encity'),dep:g('endep'),addr:g('enaddr'),barrio:g('enbarrio'),ref:g('enRef'),carrier:g('enCar'),date:g('enDate'),cost:+g('enCost').replace(/\D/g,'')||0,cod:+g('enCod').replace(/\D/g,'')||0,guia:g('enGuia').replace(/\s+/g,''),notes:g('enNotes')}}
+function envText(d,code){return [`🚚 *Envío nacional${code?' · '+code:''}*`,'',`*Nombre:* ${d.name||'—'}`,`*Cédula:* ${d.cc||'—'}`,`*Celular:* ${d.tel||'—'}`,`*Ciudad:* ${[d.city,d.dep].filter(Boolean).join(', ')||'—'}`,`*Dirección:* ${d.addr||'—'}`,`*Barrio:* ${d.barrio||'—'}`,d.ref?`*Referencia:* ${d.ref}`:null,d.cod?`*Cobrar al recibir:* ${fmt(d.cod)}`:null,d.notes?`*Contenido:* ${d.notes}`:null].filter(x=>x!==null).join('\n')}
+function envGuideMsg(d,code){const nm=(d.name||'').split(' ')[0]||'';const url=CARRIERS[d.carrier]||'';
+ return `Hola *${nm}* 🩷 te escribimos de Impresos y Publicidad: ¡tu pedido${code?' *'+code+'*':''} ya va en camino! 🚚\n\nTransportadora: *${d.carrier}*\nNúmero de guía: *${d.guia}*\n\n${url?`Puedes rastrearlo en ${url} escribiendo tu número de guía en "Rastrea tu envío".\n\n`:''}${d.cod?`Al recibirlo pagas ${fmt(d.cod)}.\n\n`:''}¡Gracias por confiar en nosotras! 💖`}
+function envAskMsg(d,code){const nm=(d.name||'').split(' ')[0]||'';return `Hola${nm?' *'+nm+'*':''} 🩷 te escribimos de Impresos y Publicidad. Para hacer el envío de tu pedido${code?' *'+code+'*':''} por Interrapidísimo necesitamos estos datos:\n\n• Nombre completo\n• Cédula\n• Celular\n• Ciudad o municipio\n• Departamento\n• Dirección\n• Barrio\n• Punto de referencia\n\n¡Gracias! 💖`}
+function envStore(d,extra){const now=new Date().toISOString();
+ if(envRef&&envRef.startsWith('o:')){const o=S.orders.find(q=>q.code===envRef.slice(2));o.envio={...(o.envio||{}),...d,at:(o.envio&&o.envio.at)||now,...(extra||{})};save();return o.code}
+ const h=envHist();let e=envRef&&envRef.startsWith('l:')?h.find(z=>z.id===envRef.slice(2)):null;
+ if(e)Object.assign(e,d,extra||{});else{e={id:Date.now().toString(36),...d,at:now,...(extra||{})};h.unshift(e);envRef='l:'+e.id}
+ envSaveHist(h);return ''}
+let sfLoadedAt=0;
+function panelEnvios(){if(Date.now()-sfLoadedAt>30000){sfLoadedAt=Date.now();setTimeout(sfLoad,0)}const pend=S.orders.filter(o=>o.how==='nacional'&&!(o.envio&&o.envio.guia)&&!['entregado','cancelado'].includes(o.status)).sort(sortO);const all=envAll().slice(0,60);
+ return `<div class="box" style="text-align:center;padding:26px 18px"><h2 style="margin:0 0 6px">🚚 Envíos nacionales</h2><p class="muted" style="margin:0 0 16px">Guarda los datos de la clienta para Interrapidísimo, escribe la guía cuando lleves el paquete y envíasela por WhatsApp.</p><button class="btn pri" type="button" id="newEnvio" style="font-size:18px;padding:14px 28px">🚚 Nuevo envío nacional</button></div>
+ <div class="box"><h3 style="margin-top:0">Pedidos nacionales sin guía <span class="pill">${pend.length}</span></h3>${pend.length?pend.map(o=>{const c=custOf(o);return `<div class="dline"><div class="dinfo"><b>${esc(o.code)} · ${esc(c&&c.brand||o.name)}</b><span class="small">${esc(stName(o))}${o.envio?' · datos guardados':''}</span>${o.addr?`<span class="small muted">${esc(o.addr)}</span>`:''}</div><div class="acts"><button class="btn sm" type="button" data-envio="${esc(o.code)}">🚚 ${o.envio?'Agregar guía':'Llenar datos'}</button></div></div>`}).join(''):'<p class="small muted" style="margin:0">No hay pedidos nacionales pendientes de guía 🩷</p>'}</div>
+ <div class="box"><h3 style="margin-top:0">Todos los envíos</h3>${all.length?all.map(d=>`<div class="dline"><div class="dinfo"><b>${d.code?esc(d.code)+' · ':''}${esc(d.name||'Sin nombre')}</b><span class="small">${esc([d.city,d.dep].filter(Boolean).join(', '))}${d.addr?' · '+esc(d.addr):''}</span><span class="small muted">${d.guia?`<b>${esc(d.carrier)} · Guía ${esc(d.guia)}</b>`:'<b class="due">Sin guía</b>'}${d.sentAt?' · guía enviada ✓':''}${d.fromClient?' · 📝 datos llenados por la clienta':d.asked?' · ⏳ esperando datos de la clienta':''}${d.date?' · '+esc(new Date(d.date+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short'})):''}</span></div><div class="acts"><button class="btn alt sm" type="button" data-envref="${esc(d.ref)}">${d.guia?'Ver':'Agregar guía'}</button></div></div>`).join(''):'<p class="small muted" style="margin:0">Aquí te quedan todos tus envíos nacionales con su guía.</p>'}</div>
+ <p class="small muted">Los envíos que no son de un pedido de la página quedan guardados en este computador o celular.</p>`}
 let domiCode=null;
 function domiDlg(code){const o=code?S.orders.find(x=>x.code===code):{code:'',name:'',wa:'',total:0,pays:[],items:[]};if(!o)return;domiCode=code||'';const D=domiDef(),c=custOf(o),x=o.domi||{};
  const today=new Date(Date.now()-5*3600e3).toISOString().slice(0,10);const due=dueOf(o);
@@ -1254,7 +1340,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-rcmark]');
 function deliveriesHtml(){const ready=S.orders.filter(o=>o.status==='listo').sort(sortO);const soon=S.orders.filter(o=>['acabados','corte'].includes(o.status)).length;
  const sec=(how,title,empty)=>{const os=ready.filter(o=>o.how===how);return `<div class="box"><h3 style="margin-top:0">${title} <span class="pill">${os.length}</span></h3>${os.length?os.map((o,i)=>{const c=custOf(o);const mq=o.addr?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(addrTxt(o.ad?{...o.ad,ref:''}:null)||o.addr):'';const due=dueOf(o);
   return `<div class="dline"><span class="dn">${i+1}</span><div class="dinfo"><b>${esc(o.code)} · ${esc(c&&c.brand||o.name)}</b><span class="small">${esc(o.name)} · ${esc(o.wa)}${o.zone?' · '+esc(o.zone):''}</span>${o.addr?`<span class="small muted">${esc(o.addr)}</span>`:''}<span class="small">${due>0?`<b class="due">Cobrar ${fmt(due)}${o.feePending?' + envío':''}</b>`:'<b>Pagado</b>'}</span></div>
-  <div class="acts">${mq?`<a class="btn alt sm" href="${esc(mq)}" target="_blank" rel="noopener">Mapa</a>`:''}<button class="btn alt sm" type="button" data-open="${esc(o.code)}">Ver</button>${o.how!=='recogida'?`<button class="btn alt sm" type="button" data-domi="${esc(o.code)}">${o.domi?'Domi ✓':'📦 Programar'}</button>`:''}<button class="btn sm" type="button" data-deliv="${esc(o.code)}">Entregado</button></div></div>`}).join(''):`<p class="small muted" style="margin:0">${empty}</p>`}</div>`};
+  <div class="acts">${mq?`<a class="btn alt sm" href="${esc(mq)}" target="_blank" rel="noopener">Mapa</a>`:''}<button class="btn alt sm" type="button" data-open="${esc(o.code)}">Ver</button>${o.how==='domicilio'?`<button class="btn alt sm" type="button" data-domi="${esc(o.code)}">${o.domi?'Domi ✓':'📦 Programar'}</button>`:o.how==='nacional'?`<button class="btn alt sm" type="button" data-envio="${esc(o.code)}">${o.envio&&o.envio.guia?'Guía ✓':'🚚 Envío'}</button>`:''}<button class="btn sm" type="button" data-deliv="${esc(o.code)}">Entregado</button></div></div>`}).join(''):`<p class="small muted" style="margin:0">${empty}</p>`}</div>`};
  return `<p class="small muted" style="margin:-4px 0 12px">Aquí salen los pedidos que ya están <b>listos</b>. ${soon?`Hay ${soon} más en laminado o corte que pronto pasan a esta lista.`:''}</p>
  ${ready.some(o=>o.how==='domicilio')?'<button class="btn sm" type="button" id="copyRoute" style="margin-bottom:12px">Copiar lista para el mensajero</button>':''}
  ${sec('domicilio','Domicilios','No hay domicilios listos.')}${sec('recogida','Recogen en el local','Nadie tiene que recoger hoy.')}${sec('nacional','Envíos nacionales','No hay envíos nacionales listos.')}`}
@@ -1274,6 +1360,22 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.receipt)receiptOpen(t.dataset.receipt);
  if(t.dataset.domi)domiDlg(t.dataset.domi);
  if(t.id==='newDomi')domiDlg('');
+ if(t.id==='newEnvio')envioDlg('');
+ if(t.dataset.envio)envioDlg('o:'+t.dataset.envio);
+ if(t.dataset.envref)envioDlg(t.dataset.envref);
+ if(t.id==='enSave'){const d=envRead();if(!d.name){toast('Escribe el nombre de la clienta');return}const code=envStore(d);close();render();if(code)orderDlg(code);toast('Envío guardado 🚚')}
+ if(t.id==='enCopy'){const d=envRead();copyTxt(envText(d,envRef&&envRef.startsWith('o:')?envRef.slice(2):''),'Datos copiados')}
+ if(t.id==='enAsk'){const d=envRead();if(!d.tel){toast('Escribe el celular de la clienta');return}
+  const w=window.open('about:blank','_blank');
+  (async()=>{let code=envRef&&envRef.startsWith('o:')?envRef.slice(2):'';let sfc=code;
+   if(!code){envStore(d);const h=envHist();const x=h.find(z=>'l:'+z.id===envRef);sfc=x.sf||('ENV-'+x.id.toUpperCase());x.sf=sfc;envSaveHist(h)}
+   const tok=await sfCreate(sfc,{name:d.name,city:d.city,tel:d.tel});if(!tok){if(w)w.close();return}
+   envStore(d,{asked:new Date().toISOString(),sf:sfc});
+   const link=SITE+'#envio?c='+encodeURIComponent(sfc)+'&t='+tok;const nm=(d.name||'').split(' ')[0];
+   const msg=`Hola${nm?' *'+nm+'*':''} 🩷 te escribimos de Impresos y Publicidad. Para enviarte tu pedido${code?' *'+code+'*':''} por ${d.carrier||'Interrapidísimo'}, llena tus datos de envío aquí 👇\n\n${link}\n\nSolo te toma un minuto 💖`;
+   const u=waLink('57'+d.tel.replace(/^57/,''),msg);if(w)w.location.href=u;else openTab(u);copyTxt(link,'Link del formulario copiado');render()})()}
+ if(t.id==='enSendG'){const d=envRead();if(!d.guia){toast('Escribe primero el número de guía');$('#enGuia').focus();return}if(!d.tel){toast('Falta el celular de la clienta');return}const code=envRef&&envRef.startsWith('o:')?envRef.slice(2):'';envStore(d,{sentAt:new Date().toISOString()});openTab(waLink('57'+d.tel.replace(/^57/,''),envGuideMsg(d,code)));close();render();toast('Guía enviada a la clienta 💖')}
+ if(t.id==='enDel'){if(!confirm('¿Borrar este envío?'))return;envSaveHist(envHist().filter(e=>'l:'+e.id!==envRef));close();render();toast('Envío borrado')}
  if(t.dataset.dagain!=null){const zs=S.orders.filter(o=>o.domi).length;const d=domiHist()[+t.dataset.dagain-0];const all=S.orders.filter(o=>o.domi).map(o=>({...o.domi,code:o.code})).concat(domiHist()).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30)[+t.dataset.dagain];if(all)copyTxt(domiText({code:''},all),'Domicilio copiado')}
  if(t.dataset.dsz){document.querySelectorAll('[data-dsz]').forEach(b=>b.setAttribute('aria-pressed',b===t))}
  if(t.id==='dmGo'||t.id==='dmWa'||t.id==='dmCopy'){if(domiCode!=null)domiSave(domiCode,t.id==='dmGo'?'go':t.id==='dmWa'?'wa':'copy')}
@@ -1335,8 +1437,8 @@ function viewPanel(){
  if(!admin)return `<section class="band"><form class="gate" id="gate"><img src="${LOGO}" alt="" width="96" height="96" style="border-radius:50%"><h1>Panel interno</h1><p class="muted">Solo para ti.</p>${LIVE?`<input id="gem" type="email" placeholder="Tu correo" autocomplete="username" required style="margin-bottom:10px">`:''}<input id="pin" type="password" placeholder="${LIVE?'Contraseña':'Clave'}" autocomplete="current-password"><button class="btn pri" style="width:100%;margin-top:12px">Entrar</button>${LIVE?'':'<p class="muted small">Clave de prueba: 1234 (cámbiala en Ajustes).</p>'}</form></section>`;
  const toBuy=S.mats.filter(m=>m.stock!=null&&matStats(m).state!=='bien').length;
  const nSup=(S.support||[]).filter(x=>!x.done).length;
- const T=[['pedidos','Pedidos',S.orders.filter(toConfirm).length],['domis','📦 Domicilios',S.orders.filter(o=>o.how&&o.how!=='recogida'&&!o.domi&&!['entregado','cancelado'].includes(o.status)).length],['soporte','Soporte',nSup],['clientas','Clientas',0],['visitas','Visitas',0],['ventas','Ventas',0],['material','Inventario',toBuy],['productos','Productos y precios',0],['horario','Entregas',0],['pagina','Página',0],['ajustes','Ajustes',0]];
- const body={visitas:panelVisits,soporte:panelSupport,clientas:panelClients,ventas:panelSales,pedidos:panelOrders,domis:panelDomis,material:panelMat,productos:panelProducts,horario:panelSched,ajustes:panelSettings,pagina:panelPage}[tab]();
+ const T=[['pedidos','Pedidos',S.orders.filter(toConfirm).length],['domis','📦 Domicilios',S.orders.filter(o=>o.how==='domicilio'&&!o.domi&&!['entregado','cancelado'].includes(o.status)).length],['envios','🚚 Envíos nacionales',S.orders.filter(o=>o.how==='nacional'&&!(o.envio&&o.envio.guia)&&!['entregado','cancelado'].includes(o.status)).length],['soporte','Soporte',nSup],['clientas','Clientas',0],['visitas','Visitas',0],['ventas','Ventas',0],['material','Inventario',toBuy],['productos','Productos y precios',0],['horario','Entregas',0],['pagina','Página',0],['ajustes','Ajustes',0]];
+ const body={visitas:panelVisits,soporte:panelSupport,clientas:panelClients,ventas:panelSales,pedidos:panelOrders,domis:panelDomis,envios:panelEnvios,material:panelMat,productos:panelProducts,horario:panelSched,ajustes:panelSettings,pagina:panelPage}[tab]();
  const nYa=S.mats.filter(m=>m.stock!=null&&matStats(m).state==='ya').length;
  const nRec=S.orders.filter(toConfirm).length,nList=S.orders.filter(o=>o.status==='listo').length;
  const hoy=new Intl.DateTimeFormat('es-CO',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
@@ -1357,7 +1459,7 @@ function ocard(o,showSt){const c=custOf(o);const nx=o.status!=='cancelado'?nextS
  <div class="ohead"><b class="ocode">${esc(o.code)}</b><span class="small muted">${ago(o.date)}</span></div>
  <div class="ctop">${avHtml(c||{name:o.name})}<div><b>${esc(c&&c.brand||o.name)}</b><span class="small muted">${c&&c.brand?esc(o.name)+' · ':''}${esc(o.wa)}</span></div></div>
  <ul class="oitems">${o.items.slice(0,3).map(i=>`<li><b>${Number(i.qtyFinal).toLocaleString('es-CO')}</b> ${esc(i.name)}${i.holoName?' · '+esc(i.holoName.replace(/^Holográfico /,'')):i.vname&&i.vname!=='Estándar'?' · '+esc(i.vname):''}</li>`).join('')}${o.items.length>3?`<li class="muted">+${o.items.length-3} más</li>`:''}</ul>
- <div class="obadges">${showSt?`<span class="pill ${esc(o.status)}">${esc(stName(o))}</span>`:''}<span class="tag">${o.how==='recogida'?'Recoge':o.how==='domicilio'?'Domicilio'+(o.zone?' · '+esc(o.zone):''):'Nacional'}</span>${o.src==='whatsapp'?'<span class="tag">Por WhatsApp</span>':''}${o.agil?'<span class="tag hot">⚡ Entrega ágil</span>':''}${o.items.some(i=>i.design)?'<span class="tag">Con diseño</span>':''}${o.domi?'<span class="tag">📦 Domi programado</span>':''}${onHold(o)?`<span class="tag${(Date.now()-new Date(o.hold.t))>3*864e5?' hot':''}">⏸ Esperando pago · ${ago(o.hold.t)}</span>`:''}${o.status==='cancelado'&&o.cancelWhy?`<span class="tag">${esc(o.cancelWhy)}</span>`:''}${lack?'<span class="tag hot">Falta material</span>':''}</div>
+ <div class="obadges">${showSt?`<span class="pill ${esc(o.status)}">${esc(stName(o))}</span>`:''}<span class="tag">${o.how==='recogida'?'Recoge':o.how==='domicilio'?'Domicilio'+(o.zone?' · '+esc(o.zone):''):'Nacional'}</span>${o.src==='whatsapp'?'<span class="tag">Por WhatsApp</span>':''}${o.agil?'<span class="tag hot">⚡ Entrega ágil</span>':''}${o.items.some(i=>i.design)?'<span class="tag">Con diseño</span>':''}${o.domi?'<span class="tag">📦 Domi programado</span>':''}${o.envio&&o.envio.guia?`<span class="tag">🚚 ${esc(o.envio.carrier||'Guía')} ${esc(o.envio.guia)}</span>`:''}${onHold(o)?`<span class="tag${(Date.now()-new Date(o.hold.t))>3*864e5?' hot':''}">⏸ Esperando pago · ${ago(o.hold.t)}</span>`:''}${o.status==='cancelado'&&o.cancelWhy?`<span class="tag">${esc(o.cancelWhy)}</span>`:''}${lack?'<span class="tag hot">Falta material</span>':''}</div>
  <div class="ofoot"><b class="price">${fmt(o.total)}${o.feePending?' <span class="small muted">+ envío</span>':''}</b><span class="pill pay-${payState(o)}">${PAYN[payState(o)]}${payState(o)==='abono'?' · debe '+fmt(dueOf(o)):''}</span></div>
  <div class="oacts"><button class="btn alt sm" type="button" data-open="${esc(o.code)}">Ver y gestionar</button>${nx?`<button class="btn sm" type="button" data-adv="${esc(o.code)}">Pasar a ${esc(STSHORT[nx]||nx)} →</button>`:''}</div>
  </article>`}
@@ -1389,7 +1491,7 @@ function orderDlg(code,justChanged){
  const c=custOf(o);const mq=o.how==='domicilio'&&o.addr?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(addrTxt(o.ad?{...o.ad,ref:''}:null)||o.addr):'';
  open(`<div class="dlghead"><div class="ctop">${avHtml(c||{name:o.name},'lg')}<div><h2 style="margin:0">${esc(o.code)} · ${esc(c&&c.brand||o.name)}</h2><p class="muted small" style="margin:2px 0 0">${c&&c.brand?esc(o.name)+' · ':''}WhatsApp ${esc(o.wa)}${c&&c.ig?` · <a href="https://instagram.com/${encodeURIComponent(c.ig)}" target="_blank" rel="noopener">@${esc(c.ig)}</a>`:''}</p></div></div><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
  <div class="delivbox"><b>${esc(o.how==='recogida'?'Recoge en el local':HOW[o.how]+(o.zone?' · '+o.zone:''))}</b>${o.addr?`<span>${esc(o.addr)}</span>`:''}${mq?`<a class="btn alt sm" href="${esc(mq)}" target="_blank" rel="noopener">Ver en el mapa</a>`:''}</div>
- <div class="acts" style="justify-content:flex-start;margin:-4px 0 12px"><button class="btn sm" type="button" data-oedit="${esc(o.code)}">Editar pedido</button><button class="btn alt sm" type="button" data-receipt="${esc(o.code)}">Comprobante PDF</button>${o.how!=='recogida'?`<button class="btn alt sm" type="button" data-domi="${esc(o.code)}">${o.domi?'📦 Domi programado ✓':'📦 Programar domicilio'}</button>`:''}<span class="small muted">Productos, cantidades, precio, entrega o datos${o.edited?' · editado '+ago(o.edited):''}</span></div>
+ <div class="acts" style="justify-content:flex-start;margin:-4px 0 12px"><button class="btn sm" type="button" data-oedit="${esc(o.code)}">Editar pedido</button><button class="btn alt sm" type="button" data-receipt="${esc(o.code)}">Comprobante PDF</button>${o.how==='domicilio'?`<button class="btn alt sm" type="button" data-domi="${esc(o.code)}">${o.domi?'📦 Domi programado ✓':'📦 Programar domicilio'}</button>`:o.how==='nacional'?`<button class="btn alt sm" type="button" data-envio="${esc(o.code)}">${o.envio&&o.envio.guia?'🚚 Guía '+esc(o.envio.guia):'🚚 Envío nacional'}</button>`:''}<span class="small muted">Productos, cantidades, precio, entrega o datos${o.edited?' · editado '+ago(o.edited):''}</span></div>
  ${o.items.map(i=>`<div class="line"><div><b>${i.qtyFinal} ${esc(i.name)}</b><br><span class="small muted">${esc(itemDesc(i))}${i.notes?'<br>Nota: '+esc(i.notes):''}<br>${i.use.map(u=>`${esc(mat(u.m)?.name||u.m)}: ${u.got} de ${u.need} apartados${u.got<u.need?` (faltan ${u.need-u.got})`:''}`).join(' · ')}</span></div><b class="price">${fmt(i.price)}</b></div>`).join('')}
  ${o.agil?`<div class="line"><span><b>Entrega ágil</b> (${S.agilPct}% de los productos)</span><b class="price">+${fmt(o.agilFee||0)}</b></div>`:''}
  ${o.how!=='recogida'?`<div class="line"><span>${o.how==='domicilio'?'Domicilio a '+esc(o.zone):'Envío nacional'}</span><span class="qtyrow"><input type="number" min="0" step="500" id="ofee" value="${o.feePending?'':o.fee}" placeholder="Valor" style="width:130px"><button class="btn alt sm" type="button" id="saveFee">Guardar</button></span></div>`:''}
@@ -1809,8 +1911,8 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.
 
 function render(){
  const h=location.hash.slice(1)||'inicio';let view;
- let pOpen=null;if(h.startsWith('p-')&&prod(h.slice(2))&&!prod(h.slice(2)).hidden){pOpen=prod(h.slice(2));cat=pOpen.cat;view='catalogo'}else if(h.startsWith('cat-')&&CATS.some(c=>c[0]===h.slice(4))){cat=h.slice(4);view='catalogo'}else if(h==='catalogo'||h==='productos'){cat='todos';view='catalogo'}else if(h==='crear-cuenta')view='cuenta';else view=['seguimiento','panel','terminos','privacidad','cuenta'].includes(h)?h:'inicio';
- $('#app').innerHTML=view==='seguimiento'?viewTrack():view==='panel'?viewPanel():view==='cuenta'?viewAccount():view==='terminos'?viewLegal('terminos'):view==='privacidad'?viewLegal('privacidad'):view==='catalogo'?viewCatalog():viewHome();
+ let pOpen=null;if(h.startsWith('p-')&&prod(h.slice(2))&&!prod(h.slice(2)).hidden){pOpen=prod(h.slice(2));cat=pOpen.cat;view='catalogo'}else if(h.startsWith('cat-')&&CATS.some(c=>c[0]===h.slice(4))){cat=h.slice(4);view='catalogo'}else if(h==='catalogo'||h==='productos'){cat='todos';view='catalogo'}else if(h==='crear-cuenta')view='cuenta';else if(h.startsWith('envio'))view='envio';else view=['seguimiento','panel','terminos','privacidad','cuenta'].includes(h)?h:'inicio';
+ $('#app').innerHTML=view==='envio'?viewEnvForm():view==='seguimiento'?viewTrack():view==='panel'?viewPanel():view==='cuenta'?viewAccount():view==='terminos'?viewLegal('terminos'):view==='privacidad'?viewLegal('privacidad'):view==='catalogo'?viewCatalog():viewHome();
  document.querySelectorAll('#nav > a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+view));
  $('#ddCats').innerHTML=[['todos','Ver todo'],...catsVis()].map(([k,n])=>`<a href="#${k==='todos'?'catalogo':'cat-'+k}"${view==='catalogo'&&cat===k?' aria-current="true"':''}>${n}</a>`).join('');
  $('#navCat').classList.toggle('on',view==='catalogo');$('#helpBtn').hidden=view==='panel';$('#navCuenta').textContent=cust?'Mi cuenta':'Iniciar sesión';$('#navReg').hidden=!!cust||admin;$('#navCuenta').toggleAttribute('aria-current',view==='cuenta'&&(cust||authMode!=='registro'));$('#navReg').toggleAttribute('aria-current',view==='cuenta'&&!cust&&authMode==='registro');$('#navPanel').hidden=!admin;$('#navPanel').toggleAttribute('aria-current',view==='panel');
@@ -1850,13 +1952,14 @@ if(LIVE){loadPublic().then(()=>sb.auth.getSession()).then(async({data})=>{if(dat
   if(q.length<3){close(l);return}
   const my=++seq;
   try{
-   const P='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&lang=default&lat=6.2&lon=-75.58&';
-   const T='https://api.tomtom.com/search/2/search/'+encodeURIComponent(q)+'.json?key='+TT_KEY+'&countrySet=CO&language=es-ES&typeahead=true&lat=6.2&lon=-75.58&';
+   const cityV=(document.getElementById((inp.dataset.pre||'')+'city')||{}).value||'';const co=inp.dataset.scope==='co';const q2=co&&cityV&&q.toLowerCase().indexOf(cityV.toLowerCase())<0?q+' '+cityV:q;
+   const P='https://photon.komoot.io/api/?q='+encodeURIComponent(q2)+'&lang=default&lat=6.2&lon=-75.58&';
+   const T='https://api.tomtom.com/search/2/search/'+encodeURIComponent(q2)+'.json?key='+TT_KEY+'&countrySet=CO&language=es-ES&typeahead=true&lat=6.2&lon=-75.58&';
    const get=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
    const ttN=j=>((j&&j.results)||[]).map(x=>{const a=x.address||{};return{properties:{name:(x.poi&&x.poi.name)||'',street:a.streetName||'',housenumber:a.streetNumber||'',district:a.municipalitySubdivision||'',city:a.municipality||a.localName||'',state:a.countrySubdivision||'',countrycode:'CO'}}});
    const phN=j=>((j&&j.features)||[]).filter(x=>(x.properties||{}).countrycode==='CO');
    // 1) primero el Valle de Aburrá y alrededores
-   const [pl,tl]=await Promise.all([get(P+'limit=7&bbox=-75.95,5.95,-75.25,6.55'),TT_KEY?get(T+'limit=6&radius=45000'):null]);if(my!==seq)return;
+   const [pl,tl]=co?[null,null]:await Promise.all([get(P+'limit=7&bbox=-75.95,5.95,-75.25,6.55'),TT_KEY?get(T+'limit=6&radius=45000'):null]);if(my!==seq)return;
    let list=phN(pl).concat(ttN(tl));
    // 2) si hay pocos, se busca en toda Colombia
    if(!list.length){const [pn,tn]=await Promise.all([get(P+'limit=6&location_bias_scale=0.3&bbox=-79.1,-4.3,-66.8,13.5'),TT_KEY?get(T+'limit=5'):null]);if(my!==seq)return;list=list.concat(phN(pn),ttN(tn))}
@@ -1871,7 +1974,7 @@ if(LIVE){loadPublic().then(()=>sb.auth.getSession()).then(async({data})=>{if(dat
   inp.value=[L.nm&&!UNIT.test(L.nm)?L.nm:'',L.st].filter(Boolean).join(', ')||L.nm||L.title;
   if(hasNum(nq)){const sn=(nq.match(/^(Carrera|Calle|Diagonal|Transversal|Avenida|Circular) \S+/)||[''])[0].toLowerCase();const rs=(p.street||'').toLowerCase();if(!p.housenumber||!sn||rs.indexOf(sn)!==0)inp.value=nq}
   const bar=p.district||p.locality||'',city=p.city||p.county||'';
-  if(document.getElementById(pre+'barrio')||document.getElementById(pre+'city')){sval(pre+'barrio',bar);sval(pre+'city',city)}
+  if(document.getElementById(pre+'barrio')||document.getElementById(pre+'city')){sval(pre+'barrio',bar);sval(pre+'city',city);if(p.state)sval(pre+'dep',p.state)}
   else inp.value=[inp.value,bar,city].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(', ');
   if(L.nm&&UNIT.test(L.nm)){const c=document.getElementById(pre+'unit');if(c&&!c.checked){c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}))}
    const b=document.getElementById(pre+'unitBox');if(b)b.hidden=false;sval(pre+'unidad',L.nm);if(!L.st)inp.value=L.nm}
