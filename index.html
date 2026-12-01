@@ -453,7 +453,7 @@ const CAL_PROD={id:'calendarios',cat:'detalles',badge:'nuevo',name:'Calendarios 
    note:'Diseño del cartoncito por nuestra cuenta: $15.000 adicionales. Si nos envías tu diseño listo, no tiene costo adicional. Incluye los 12 meses de 2027 con los festivos de Colombia.'};
 function migrate(){
  if(!Array.isArray(S.seeded))S.seeded=[];
- if(!S.seeded.includes('calendarios')){if(!S.products.some(p=>p.id==='calendarios'))S.products.unshift(JSON.parse(JSON.stringify(CAL_PROD)));S.seeded.push('calendarios')}
+ if(!S.seeded.includes('cal27')){if(!S.products.some(p=>p.id==='calendarios'))S.products.unshift(JSON.parse(JSON.stringify(CAL_PROD)));S.seeded.push('cal27')}
  if(S.stockMsg==null)S.stockMsg=true;
  if(!S.owner)S.owner={name:'María José',photo:''};if(!Array.isArray(S.support))S.support=[];if(!Array.isArray(S.custs))S.custs=[];
  if(S.photoExtra==null)S.photoExtra=15000;if(S.agilPct==null)S.agilPct=50;if(S.agilOn==null)S.agilOn=true;
