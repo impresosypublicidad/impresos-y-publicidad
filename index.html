@@ -939,11 +939,19 @@ function viewLegal(k){
  return `<section class="band"><div class="wrap legal"><p class="muted small"><a href="#catalogo">← Volver al catálogo</a></p><h1>${d.t}</h1><p class="muted small">Última actualización: ${LEGAL_DATE}</p>${d.b}</div></section>`;
 }
 function viewTrack(){
+ setTimeout(()=>{const q=new URLSearchParams(location.hash.split('?')[1]||'');const c=q.get('c'),w=q.get('w');if(c&&w&&$('#tc')){$('#tc').value=c;$('#tp').value=w;const f=$('#tf');if(f.requestSubmit)f.requestSubmit();else f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}))}},0);
  return `<section class="band"><div class="wrap track"><h1>¿Cómo va mi pedido?</h1>
  <p class="muted">Escribe tu número de pedido y los últimos 4 dígitos de tu WhatsApp.</p>
  <form id="tf" class="row2"><div><label for="tc">Número de pedido</label><input id="tc" placeholder="IP-1001" required></div><div><label for="tp">Últimos 4 dígitos</label><input id="tp" inputmode="numeric" maxlength="4" required></div>
  <div style="align-self:end"><button class="btn pri" style="width:100%;margin-top:12px">Consultar</button></div></form><div id="tr"></div></div></section>`;
 }
+
+function shipCard(o){const sh=o.ship||(o.envio&&o.envio.guia?{carrier:o.envio.carrier,guia:o.envio.guia,date:o.envio.date}:null);if(!sh||!sh.guia)return '';
+ const url=(typeof CARRIERS!=='undefined'&&CARRIERS[sh.carrier])||'';
+ return `<div class="box shipcard" style="text-align:center;padding:22px;margin:14px 0;background:linear-gradient(135deg,#ffe3ee,#fff)"><div style="font-size:34px">🚚</div><p class="muted" style="margin:4px 0">Tu pedido va con <b>${esc(sh.carrier||'la transportadora')}</b>${sh.date?' desde el '+esc(new Date(sh.date+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'long'})):''}</p>
+ <div class="small muted" style="letter-spacing:2px;text-transform:uppercase;margin-top:8px">Número de guía</div><div style="font-size:30px;font-weight:900;letter-spacing:1px;color:var(--c1);margin:2px 0 12px">${esc(sh.guia)}</div>
+ <div class="acts" style="justify-content:center;flex-wrap:wrap"><button class="btn alt" type="button" data-cpguia="${esc(sh.guia)}">Copiar guía</button>${url?`<a class="btn pri" href="${esc(url)}" target="_blank" rel="noopener">Rastrear en ${esc(sh.carrier)}</a>`:''}</div>
+ ${url?`<p class="small muted" style="margin:10px 0 0">Copia la guía y pégala en "Rastrea tu envío" en la página de ${esc(sh.carrier)}.</p>`:''}</div>`}
 function showTrack(o){
  const idx=STATUS.findIndex(s=>s.id===o.status);
  const steps=STATUS.filter(s=>(s.id!=='diseno'||o.items.some(i=>i.design||i.designTxt==='diseño incluido'))&&(s.id!=='acabados'||o.noLam!==true||o.status==='acabados'||!!(o.hist||[]).find(h=>h.s==='acabados')));
@@ -951,7 +959,7 @@ function showTrack(o){
  const df=new Intl.DateTimeFormat('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
  $('#tr').innerHTML=o.status==='cancelado'?`<div class="notice"><strong>Este pedido fue cancelado.</strong> Si tienes dudas, escríbenos desde el botón <b>Ayuda</b>.</div>`:
  `<h2 style="margin-top:28px">Pedido ${esc(o.code)}</h2><p class="muted">${esc(HOW[o.how])}${o.zone?' · '+esc(o.zone):''}</p>
- ${o.how==='recogida'?pickCard():''}<ol class="steps">${steps.map(s=>{const i=STATUS.findIndex(x=>x.id===s.id);return `<li class="${i<idx?'done':i===idx?'done now':''}">${esc(s.id==='listo'&&o.how==='recogida'?'Listo para recoger':s.id==='listo'&&o.how==='nacional'?'Listo y enviado a la transportadora':s.name)}${hist[s.id]&&i<=idx?`<br><span class="small muted">${df.format(new Date(hist[s.id]))}</span>`:''}</li>`}).join('')}</ol>`;
+ ${o.how==='recogida'?pickCard():''}${shipCard(o)}<ol class="steps">${steps.map(s=>{const i=STATUS.findIndex(x=>x.id===s.id);return `<li class="${i<idx?'done':i===idx?'done now':''}">${esc(s.id==='listo'&&o.how==='recogida'?'Listo para recoger':s.id==='listo'&&o.how==='nacional'?'Listo y enviado a la transportadora':s.name)}${hist[s.id]&&i<=idx?`<br><span class="small muted">${df.format(new Date(hist[s.id]))}</span>`:''}</li>`}).join('')}</ol>`;
 }
 
 
@@ -1233,8 +1241,8 @@ function envioDlg(ref){envRef=ref||'';let o=null,x={};
  ${x.sentAt?`<p class="small muted" style="margin-top:8px">Guía enviada a la clienta ${ago(x.sentAt)}.</p>`:''}`,true)}
 function envRead(){const g=id=>($('#'+id)?.value||'').trim();return{name:g('enName'),cc:g('enCc').replace(/[^\d]/g,''),tel:g('enTel').replace(/\D/g,''),city:g('encity'),dep:g('endep'),addr:g('enaddr'),barrio:g('enbarrio'),ref:g('enRef'),carrier:g('enCar'),date:g('enDate'),cost:+g('enCost').replace(/\D/g,'')||0,cod:+g('enCod').replace(/\D/g,'')||0,guia:g('enGuia').replace(/\s+/g,''),notes:g('enNotes')}}
 function envText(d,code){return [`🚚 *Envío nacional${code?' · '+code:''}*`,'',`*Nombre:* ${d.name||'—'}`,`*Cédula:* ${d.cc||'—'}`,`*Celular:* ${d.tel||'—'}`,`*Ciudad:* ${[d.city,d.dep].filter(Boolean).join(', ')||'—'}`,`*Dirección:* ${d.addr||'—'}`,`*Barrio:* ${d.barrio||'—'}`,d.ref?`*Referencia:* ${d.ref}`:null,d.cod?`*Cobrar al recibir:* ${fmt(d.cod)}`:null,d.notes?`*Contenido:* ${d.notes}`:null].filter(x=>x!==null).join('\n')}
-function envGuideMsg(d,code){const nm=(d.name||'').split(' ')[0]||'';const url=CARRIERS[d.carrier]||'';
- return `Hola *${nm}* 🩷 te escribimos de Impresos y Publicidad: ¡tu pedido${code?' *'+code+'*':''} ya va en camino! 🚚\n\nTransportadora: *${d.carrier}*\nNúmero de guía: *${d.guia}*\n\n${url?`Puedes rastrearlo en ${url} escribiendo tu número de guía en "Rastrea tu envío".\n\n`:''}${d.cod?`Al recibirlo pagas ${fmt(d.cod)}.\n\n`:''}¡Gracias por confiar en nosotras! 💖`}
+function envGuideMsg(d,code){const nm=(d.name||'').split(' ')[0]||'';const url=CARRIERS[d.carrier]||'';const o=code?S.orders.find(q=>q.code===code):null;const mine=o?`${SITE}#seguimiento?c=${encodeURIComponent(code)}&w=${String(o.wa||'').replace(/\D/g,'').slice(-4)}`:'';
+ return `Hola *${nm}* 🩷 te escribimos de Impresos y Publicidad: ¡tu pedido${code?' *'+code+'*':''} ya va en camino! 🚚\n\nTransportadora: *${d.carrier}*\nNúmero de guía: *${d.guia}*\n\n${mine?`Mira tu guía y rastrea tu pedido aquí 👇\n${mine}\n\n`:url?`Puedes rastrearlo en ${url} escribiendo tu número de guía en "Rastrea tu envío".\n\n`:''}${d.cod?`Al recibirlo pagas ${fmt(d.cod)}.\n\n`:''}¡Gracias por confiar en nosotras! 💖`}
 function envAskMsg(d,code){const nm=(d.name||'').split(' ')[0]||'';return `Hola${nm?' *'+nm+'*':''} 🩷 te escribimos de Impresos y Publicidad. Para hacer el envío de tu pedido${code?' *'+code+'*':''} por Interrapidísimo necesitamos estos datos:\n\n• Nombre completo\n• Cédula\n• Celular\n• Ciudad o municipio\n• Departamento\n• Dirección\n• Barrio\n• Punto de referencia\n\n¡Gracias! 💖`}
 function envStore(d,extra){const now=new Date().toISOString();
  if(envRef&&envRef.startsWith('o:')){const o=S.orders.find(q=>q.code===envRef.slice(2));o.envio={...(o.envio||{}),...d,at:(o.envio&&o.envio.at)||now,...(extra||{})};save();return o.code}
@@ -1358,6 +1366,7 @@ function exportSales(){const now=new Date();const d0=new Date(now);d0.setHours(0
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.rev!=null){const r=(S.page.reviews||[])[+t.dataset.rev];if(r)open(`<div class="dlghead"><h2>${r.name?esc(r.name):'Opinión de una clienta'}</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div><img src="${esc(r.img)}" alt="" style="width:100%;border-radius:14px">${r.text?`<p>“${esc(r.text)}”</p>`:''}`)}
  if(t.dataset.receipt)receiptOpen(t.dataset.receipt);
+ if(t.dataset.cpguia)copyTxt(t.dataset.cpguia,'Guía copiada 💖');
  if(t.dataset.domi)domiDlg(t.dataset.domi);
  if(t.id==='newDomi')domiDlg('');
  if(t.id==='newEnvio')envioDlg('');
@@ -1911,7 +1920,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.
 
 function render(){
  const h=location.hash.slice(1)||'inicio';let view;
- let pOpen=null;if(h.startsWith('p-')&&prod(h.slice(2))&&!prod(h.slice(2)).hidden){pOpen=prod(h.slice(2));cat=pOpen.cat;view='catalogo'}else if(h.startsWith('cat-')&&CATS.some(c=>c[0]===h.slice(4))){cat=h.slice(4);view='catalogo'}else if(h==='catalogo'||h==='productos'){cat='todos';view='catalogo'}else if(h==='crear-cuenta')view='cuenta';else if(h.startsWith('envio'))view='envio';else view=['seguimiento','panel','terminos','privacidad','cuenta'].includes(h)?h:'inicio';
+ let pOpen=null;if(h.startsWith('p-')&&prod(h.slice(2))&&!prod(h.slice(2)).hidden){pOpen=prod(h.slice(2));cat=pOpen.cat;view='catalogo'}else if(h.startsWith('cat-')&&CATS.some(c=>c[0]===h.slice(4))){cat=h.slice(4);view='catalogo'}else if(h==='catalogo'||h==='productos'){cat='todos';view='catalogo'}else if(h==='crear-cuenta')view='cuenta';else if(h.startsWith('envio'))view='envio';else view=['seguimiento','panel','terminos','privacidad','cuenta'].includes(h.split('?')[0])?h.split('?')[0]:'inicio';
  $('#app').innerHTML=view==='envio'?viewEnvForm():view==='seguimiento'?viewTrack():view==='panel'?viewPanel():view==='cuenta'?viewAccount():view==='terminos'?viewLegal('terminos'):view==='privacidad'?viewLegal('privacidad'):view==='catalogo'?viewCatalog():viewHome();
  document.querySelectorAll('#nav > a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+view));
  $('#ddCats').innerHTML=[['todos','Ver todo'],...catsVis()].map(([k,n])=>`<a href="#${k==='todos'?'catalogo':'cat-'+k}"${view==='catalogo'&&cat===k?' aria-current="true"':''}>${n}</a>`).join('');
