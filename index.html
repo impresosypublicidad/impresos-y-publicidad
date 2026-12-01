@@ -477,13 +477,13 @@ async function syncNow(){if(!LIVE||!admin)return;if(syncing){queueSync();return}
  syncing=false}
 async function loadPublic(){if(!LIVE)return;
  const{data,error}=await sb.from('config').select('data').eq('id',1).maybeSingle();
- if(admin)return;if(!error&&data&&data.data){const d=data.data;['products','sched','page','wa','ig','waitDays','stockMsg','photoExtra','agilPct','agilOn','owner','seeded'].forEach(k=>{if(d[k]!=null)S[k]=d[k]});if(Array.isArray(d.mats))S.mats=d.mats}migrate();
+ if(admin)return;if(!error&&data&&data.data){const d=data.data;['products','sched','page','wa','ig','waitDays','stockMsg','photoExtra','agilPct','agilOn','owner','seeded'].forEach(k=>{if(d[k]!=null)S[k]=d[k]});S.seeded=Array.isArray(d.seeded)?d.seeded:[];if(Array.isArray(d.mats))S.mats=d.mats}migrate();
  if(S.stockMsg!==false){const st=await sb.rpc('public_stock');if(!admin&&!st.error&&st.data&&typeof st.data==='object')S.mats.forEach(m=>{const n=st.data[m.id];if(Number.isFinite(n))m.stock=n})}
  render()}
 async function loadAdmin(){
  const[cfg,ms,os,mv]=await Promise.all([sb.from('config').select('data').eq('id',1).maybeSingle(),sb.from('materials').select('id,data'),sb.from('orders').select('code,data,user_id').order('created_at',{ascending:false}).limit(500),sb.from('moves').select('t,m,d,r,c').order('t',{ascending:false}).limit(400)]);
  if(ms.error||os.error)throw ms.error||os.error;
- if(cfg.data&&cfg.data.data){const d=cfg.data.data;['products','sched','page','wa','ig','waitDays','stockMsg','photoExtra','agilPct','agilOn','owner','seeded'].forEach(k=>{if(d[k]!=null)S[k]=d[k]})}
+ if(cfg.data&&cfg.data.data){const d=cfg.data.data;['products','sched','page','wa','ig','waitDays','stockMsg','photoExtra','agilPct','agilOn','owner','seeded'].forEach(k=>{if(d[k]!=null)S[k]=d[k]});S.seeded=Array.isArray(d.seeded)?d.seeded:[]}
  if(ms.data.length){const byId=Object.fromEntries(ms.data.map(x=>[x.id,x.data]));const pub=cfg.data?.data?.mats||S.mats;S.mats=pub.map(m=>byId[m.id]?{...m,...byId[m.id]}:m);ms.data.forEach(x=>{if(!S.mats.some(m=>m.id===x.id))S.mats.push(x.data)})}
  S.orders=os.data.map(x=>({...x.data,uid:x.user_id||undefined}));loadCrm();S.moves=(mv.data||[]).map(x=>({t:+new Date(x.t),m:x.m,d:x.d,r:x.r,c:x.c||undefined,s:1}));
  snap.cfg=cfg.data?JSON.stringify(cfg.data.data):'';ms.data.forEach(x=>snap.mats[x.id]=JSON.stringify(x.data));S.orders.forEach(o=>snap.orders[o.code]=JSON.stringify(o));
