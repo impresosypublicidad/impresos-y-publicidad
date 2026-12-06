@@ -334,6 +334,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .ov.on~#spop{display:none}body.hasbar #spop{bottom:84px}body.hasbar .toast{bottom:84px}
 @media(max-width:600px){#spop{left:10px;right:80px;max-width:none;bottom:14px}#spop a{font-size:13px}}
 @media(prefers-reduced-motion:reduce){#spop{transition:none}}
+.leadbtn{width:100%;margin-top:8px}.leadsum{background:var(--soft);border-radius:14px;padding:4px 14px 10px;margin:10px 0 4px}.leadsum .total{border-top:1px dashed #ffb3d1;margin-top:6px;padding-top:8px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -721,8 +722,10 @@ function renderCfg(){
   <label for="nt">Notas para tu pedido</label><textarea id="nt" rows="2" placeholder="Cuéntanos detalles: textos, premios, colores, enlaces…">${esc(cfg.notes)}</textarea>
   <div class="total"><span>Total</span><span class="price">${short&&!cfg.mode?'—':fmt(total)}</span></div>
   <button class="btn pri" type="button" id="addCart" style="width:100%" ${short&&!cfg.mode?'disabled':''}>${cfg.edit!=null?'Guardar cambios':'Agregar al carrito'}</button>
+  ${cfg.edit==null&&!admin&&!(short&&!cfg.mode)?'<button class="btn alt leadbtn" type="button" data-leadp="1">📲 Envíame esta cotización a WhatsApp</button>':''}
   ${short&&!cfg.mode?'<p class="muted small" style="text-align:center">Elige una de las opciones de arriba para continuar.</p>':''}</div></div>`,true);
  cfg._total=total;cfg._qty=qtyFinal;
+ if(qtyFinal>0&&!admin){LV={pid:p.id,name:p.name,desc:[p.variants.length>1?v.name:'',v.lams.includes('holo')&&mat(cfg.holo)?mat(cfg.holo).short||mat(cfg.holo).name:'',((p.backs||[]).find(x=>x.id===cfg.back)||{}).name||'',p.paperChoice&&mat(cfg.paper)?mat(cfg.paper).short:'',dz?'con diseño':''].filter(Boolean).join(' · '),qty:qtyFinal,price:total};if(!LV0)LV0=Date.now();LVn.add(p.id)}
 }
 $('#dlg').addEventListener('click',e=>{
  const t=e.target.closest('button,input');if(!t||!cfg||!$('#addCart'))return;
@@ -823,7 +826,7 @@ $('#dlg').addEventListener('submit',async e=>{
   code=data;if(cust){const up={id:cust.id,email:cust.email,name:payload.name,wa:payload.wa};if(ad)Object.assign(up,ad);if(payload.zone)up.zone=payload.zone;Object.assign(cust,up);custUpsert(up);custOrders=null;acTab='pedidos';attach.clear()}}else code='IP-'+(S.seq++);
  const o={code,date:new Date().toISOString(),name:$('#cn').value.trim(),wa:$('#cw').value.replace(/\D/g,''),how,zone:z?z.name:'',fee,feePending:how==='nacional'||(!freeS&&!!(z&&z.price==null)),freeShip:freeS,addr,ad,items:cart.map(i=>JSON.parse(JSON.stringify(i))),files:cart.map(i=>i.file&&i.file.path).filter(Boolean),sub,agil,agilFee,total:sub+fee+agilFee,status:'recibido',hist:[{s:'recibido',t:new Date().toISOString()}]};
  if(!LIVE){o.items.forEach(i=>i.use.forEach(u=>{const m=mat(u.m);if(!m)return;u.got=Math.min(u.got,m.stock);m.stock-=u.got;move(u.m,-u.got,'Pedido '+code)}));
- S.orders.unshift(o);save()}cart=[];saveCart();
+ S.orders.unshift(o);save()}cart=[];saveCart();try{localStorage.setItem('ip-lead-ok',String(Date.now()))}catch(err){}
  const txt=`¡Hola! 💖 Hice el pedido *${o.code}* en la página:\n`+o.items.map(i=>`• ${i.qtyFinal} ${i.name}${itemDesc(i)?' ('+itemDesc(i)+')':''}: ${fmt(i.price)}`).join('\n')+`\nProductos: ${fmt(o.sub)}${o.agil?`\nEntrega ágil: +${fmt(o.agilFee)}`:''}\n${how==='recogida'?'Recojo en el local':how==='domicilio'?`Domicilio a ${o.zone}: ${o.freeShip?'GRATIS 🎉':o.feePending?'por confirmar':fmt(o.fee)}\nDirección: ${o.addr}`:`Envío nacional a: ${o.addr} (valor por cotizar)`}\nTotal: ${fmt(o.total)}${o.feePending?' + envío':''}\nNombre: ${o.name}\n\nQuiero confirmar mi pedido y hacer mi abono 🩷`;
  trk('cotizacion',{info:{code:o.code,total:o.total}});identifyV(o.code);
  const waHref=waLink(S.wa,txt);window.__lastOrder={code:o.code,last4:String(o.wa||'').replace(/\D/g,'').slice(-4),half:Math.round((o.total||0)/2/100)*100};
@@ -981,7 +984,7 @@ function viewLegal(k){
  <h2>1. Responsable</h2>
  <p>Impresos y Publicidad · Medellín, Antioquia, Colombia · Correo ${mail}.</p>
  <h2>2. Datos que recogemos</h2>
- <p>Nombre, número de WhatsApp, dirección y barrio de entrega (cuando pides domicilio o envío), los detalles de tu pedido, los archivos que nos envías y los pagos registrados. Si creas una cuenta, también tu correo electrónico, tus datos guardados, tu historial de pedidos y los diseños que subas. Puedes pedirnos eliminar tu cuenta y tus datos cuando quieras.</p>
+ <p>Nombre, número de WhatsApp, dirección y barrio de entrega (cuando pides domicilio o envío), los detalles de tu pedido, los archivos que nos envías y los pagos registrados. Si nos pides que te enviemos una cotización a tu WhatsApp, guardamos tu nombre, tu número y los productos que estabas mirando, solo para escribirte sobre esa cotización. Si creas una cuenta, también tu correo electrónico, tus datos guardados, tu historial de pedidos y los diseños que subas. Puedes pedirnos eliminar tu cuenta y tus datos cuando quieras.</p>
  <p>Para mejorar la página medimos las visitas con un identificador anónimo que se guarda en tu navegador: qué páginas y productos ves, de dónde llegas y si usas celular o computador. Ese registro solo se asocia a tu nombre y WhatsApp si nos envías una cotización, nos escribes desde el botón de ayuda o inicias sesión. Lo guardamos máximo 6 meses.</p>
  <h2>3. Para qué los usamos</h2>
  <ul><li>Cotizar, confirmar, producir y entregar tu pedido.</li><li>Contactarte por WhatsApp sobre el estado de tu pedido.</li><li>Coordinar domicilios y envíos con mensajeros o transportadoras.</li><li>Llevar el historial de pedidos, pagos y garantías, y mostrártelo en tu cuenta si te registras.</li><li>Entender qué productos interesan más y mejorar la página.</li><li>Enviarte promociones solo si nos das tu autorización.</li></ul>
@@ -1282,6 +1285,56 @@ async function payDecide(id,ok){const z=X.pay_proofs.find(q=>q.id===id);if(!z)re
  const r=await xUpdate('pay_proofs',id,{status:ok?'confirmado':'rechazado',amount:z.amount||null});if(r)z.status=ok?'confirmado':'rechazado';render();if(o)orderDlg(o.code);toast(ok?'Pago registrado 💖':'Comprobante rechazado')}
 /* ---------- Cuenta regresiva de temporada ---------- */
 const PROMO_PRE=[['navidad','🎄 Navidad','Pide antes del {fecha} y recíbelo antes de Navidad 🎄','12-15T23:59'],['madre','💐 Día de la Madre','Pide antes del {fecha} y sorprende a tus clientas en el Día de la Madre 💐','05-01T23:59'],['amor','💘 Amor y Amistad','Pide antes del {fecha} y recíbelo para Amor y Amistad 💘','09-08T23:59'],['anio','🎆 Año nuevo','Pide antes del {fecha} y empieza el año con tu marca brillando 🎆','12-28T23:59']];
+/* ---------- "Te envío la cotización a tu WhatsApp" (interesadas) ---------- */
+let LV=null,LV0=0,LVn=new Set(),leadCtx=null;
+const leadDone=()=>{try{const t=+localStorage.getItem('ip-lead-ok')||0;return Date.now()-t<30*864e5}catch(e){return false}};
+const cartItemsL=()=>cart.map(i=>({pid:i.pid,name:i.name,desc:itemDesc(i),qty:i.qtyFinal,price:i.price}));
+function leadDlg(src,items){if(!items||!items.length)return;leadCtx={src,items};const tot=items.reduce((a,i)=>a+(+i.price||0),0);
+ open(`<div class="dlghead"><div><h2>📲 ¿Te la enviamos a tu WhatsApp?</h2><p class="muted small" style="margin:2px 0 0">Para que la revises con calma, sin compromiso.</p></div><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
+ <div class="leadsum">${items.map(i=>`<div class="line"><div><b>${(+i.qty||0).toLocaleString('es-CO')} ${esc(i.name)}</b>${i.desc?`<br><span class="small muted">${esc(i.desc)}</span>`:''}</div><b class="price">${fmt(i.price)}</b></div>`).join('')}<div class="total"><span>Total</span><span class="price">${fmt(tot)}</span></div></div>
+ <form id="leadF"><div class="row2"><div><label for="ldN">Tu nombre</label><input id="ldN" required autocomplete="name" maxlength="60" value="${esc(cust?.name||'')}"></div><div><label for="ldW">Tu WhatsApp</label><input id="ldW" required inputmode="tel" placeholder="300 000 0000" value="${esc(cust?.wa||'')}"></div></div>
+ <label class="toggle" style="border-style:solid"><input type="checkbox" id="ldT" required><span class="small">Autorizo que me escriban por WhatsApp sobre esta cotización y el tratamiento de mis datos según la <a href="#privacidad" target="_blank">Política de privacidad</a>.</span></label>
+ <button class="btn pri" style="width:100%;margin-top:14px">Enviarme la cotización 💖</button><p class="small muted" style="text-align:center;margin:8px 0 0">No tienes que pagar nada ahora.</p></form>`)}
+$('#dlg').addEventListener('click',e=>{const t=e.target.closest('[data-leadp]');if(!t||!cfg||!LV)return;e.stopPropagation();cfg.notes=($('#nt')||{}).value||cfg.notes;leadDlg('boton',[LV])},true);
+$('#dlg').addEventListener('submit',async e=>{if(e.target.id!=='leadF'||!leadCtx)return;e.preventDefault();const name=$('#ldN').value.trim(),wa=$('#ldW').value.replace(/\D/g,'');
+ if(name.length<2){toast('Escribe tu nombre');return}if(wa.length<10){toast('Escribe tu WhatsApp completo (10 números)');return}
+ const btn=e.target.querySelector('button.pri');btn.disabled=true;btn.textContent='Enviando…';
+ const items=leadCtx.items.map(i=>({pid:String(i.pid||''),name:String(i.name||''),desc:String(i.desc||''),qty:Math.max(0,Math.round(+i.qty||0)),price:Math.max(0,Math.round(+i.price||0))}));
+ const ok=await xRpc('lead_submit',{p:{name,wa,items,total:items.reduce((a,i)=>a+i.price,0),src:leadCtx.src}});
+ if(!ok){btn.disabled=false;btn.textContent='Enviarme la cotización 💖';toast('No se pudo enviar. Inténtalo de nuevo en un momento.');return}
+ try{localStorage.setItem('ip-lead-ok',String(Date.now()))}catch(err){}if(!admin)trk('interesada',{info:{src:leadCtx.src}});leadCtx=null;
+ open(`<div class="dlghead"><h2>¡Listo, ${esc(name.split(' ')[0])}! 💖</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div><p>En un ratico te escribimos a tu WhatsApp con tu cotización.</p><p class="muted small">¿Ya te decidiste? También puedes hacer tu pedido de una vez.</p>
+ <div class="acts" style="flex-wrap:wrap">${cart.length?'<button class="btn pri" type="button" id="leadCart">Hacer mi pedido</button>':''}<button class="btn alt" type="button" data-close>Seguir mirando</button></div>`)});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#leadCart'))openCart()});
+function leadAutoOk(){if(admin||curV==='panel'||leadDone())return false;try{if(sessionStorage.getItem('ip-lead-s'))return false}catch(e){return false}return true}
+function leadAuto(force){if(!leadAutoOk())return;const ovOn=$('#ov').classList.contains('on');const inCfg=ovOn&&cfg&&$('#addCart');if(ovOn&&!inCfg)return;
+ const ct=+(localStorage.getItem(KEY+'ct')||0);let items=null;
+ if(cart.length&&(force||Date.now()-ct>50000))items=cartItemsL();
+ else if(!cart.length&&LV&&(force?true:(LVn.size>=2&&Date.now()-LV0>80000)))items=[LV];
+ if(!items)return;if(inCfg&&!force)return;
+ try{sessionStorage.setItem('ip-lead-s','1')}catch(e){}leadDlg('auto',items)}
+setInterval(()=>{if(!document.hidden)leadAuto(false)},5000);
+document.addEventListener('mouseout',e=>{if(!e.relatedTarget&&e.clientY<=0&&window.innerWidth>760)leadAuto(true)});
+// --- panel
+const leadOrder=z=>{const w=String((z.data||{}).wa||'').slice(-10);const t0=new Date(z.created_at)-36e5;return S.orders.find(o=>String(o.wa||'').replace(/\D/g,'').slice(-10)===w&&new Date(o.date)>=t0&&o.status!=='cancelado')};
+function leadMsg(z){const d=z.data||{};const nm=String(d.name||'').trim().split(' ')[0];const it=d.items||[];const one=it.length===1&&it[0].pid&&prod(it[0].pid);
+ return `Holi${nm?' '+nm:''} 🩷 te escribimos de Impresos y Publicidad. Te comparto la cotización que estabas mirando en la página:\n\n`+it.map(i=>`• ${(+i.qty||0).toLocaleString('es-CO')} ${i.name}${i.desc?' ('+i.desc+')':''}: ${fmt(i.price)}`).join('\n')+(it.length>1?`\n\nTotal: ${fmt(d.total||it.reduce((a,i)=>a+(+i.price||0),0))}`:'')+`\n\n¿Te ayudo a hacer tu pedido? Puedes pedirlo aquí 👉 ${one?SITE+'#p-'+one.id:SITE.replace(/\/$/,'')} o responderme por aquí 💖`}
+let leadF='nueva';
+function panelLeads(){xTabLoad('leads');const L=X.leads;const cnt=k=>L.filter(z=>k==='cerrada'?['compro','descartada'].includes(z.status):z.status===k).length;
+ const list=L.filter(z=>leadF==='cerrada'?['compro','descartada'].includes(z.status):z.status===leadF);
+ const card=z=>{const d=z.data||{};const o=leadOrder(z);const it=d.items||[];return `<div class="dline"><div class="dinfo"><b>${esc(d.name||'')} · ${esc(d.wa||'')}</b>
+  ${it.map(i=>`<span class="small">${(+i.qty||0).toLocaleString('es-CO')} ${esc(i.name)}${i.desc?` <span class="muted">(${esc(i.desc)})</span>`:''} · <b>${fmt(i.price)}</b></span>`).join('')}
+  <span class="small muted">${agoH(z.created_at)} · ${d.src==='boton'?'tocó «Envíame la cotización»':'le salió el aviso'}${it.length>1?' · total '+fmt(d.total||0):''}</span>
+  <span>${o?`<span class="tag hot">🛍️ Ya hizo el pedido ${esc(o.code)}</span>`:''}${z.status==='contactada'?'<span class="tag">💬 Ya le escribiste</span>':z.status==='compro'?'<span class="tag">✅ Compró</span>':z.status==='descartada'?'<span class="tag">Descartada</span>':''}</span></div>
+  <div class="acts" style="flex-wrap:wrap"><button class="btn sm" type="button" data-lwa="${z.id}">💬 Escribirle</button>${z.status!=='compro'?`<button class="btn alt sm" type="button" data-lst="${z.id}" data-v="compro">✅ Compró</button>`:''}${z.status==='nueva'||z.status==='contactada'?`<button class="btn alt sm" type="button" data-lst="${z.id}" data-v="descartada">Descartar</button>`:`<button class="btn alt sm" type="button" data-lst="${z.id}" data-v="nueva">Volver a nuevas</button>`}</div></div>`};
+ return `<div class="box"><h2 style="margin-top:0">💗 Interesadas</h2><p class="muted" style="margin-bottom:0">Personas que miraron un producto o tenían algo en el carrito y te dejaron su WhatsApp para recibir la cotización. Escríbeles pronto: <b>en la primera hora es cuando más compran</b>.</p></div>
+ <div class="chips" style="margin:0 0 14px">${[['nueva','Nuevas'],['contactada','Ya les escribí'],['cerrada','Cerradas']].map(([k,n])=>`<button class="chip" type="button" data-lf="${k}" aria-pressed="${leadF===k}">${n} (${cnt(k)})</button>`).join('')}</div>
+ <div class="box">${list.length?list.map(card).join(''):`<p class="small muted" style="margin:0">${leadF==='nueva'?'No hay interesadas nuevas por ahora 🩷':'No hay nada aquí todavía.'}</p>`}</div>`}
+async function leadSet(id,st){const z=X.leads.find(q=>q.id===id);const ok=await xUpdate('leads',id,{status:st});if(ok&&z){z.status=st;render()}else if(!ok)toast('No se pudo guardar')}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button');if(!t||curV!=='panel')return;
+ if(t.dataset.lf){leadF=t.dataset.lf;render()}
+ if(t.dataset.lwa){const z=X.leads.find(q=>q.id===t.dataset.lwa);if(!z)return;const wa=String(z.data.wa||'').replace(/\D/g,'');openTab(waLink(wa.length===10?'57'+wa:wa,leadMsg(z)));if(z.status==='nueva')leadSet(z.id,'contactada')}
+ if(t.dataset.lst){leadSet(t.dataset.lst,t.dataset.v);toast(t.dataset.v==='compro'?'¡Qué bien! 💖':t.dataset.v==='descartada'?'Descartada':'Movida a nuevas')}});
 /* ---------- Avisos de pedidos reales ---------- */
 let SP={list:null,i:0,shown:0};
 const agoH=t=>{const m=Math.floor((Date.now()-new Date(t))/60000);if(m<2)return'hace un momento';if(m<60)return'hace '+m+' min';const h=Math.floor(m/60);if(h<24)return'hace '+h+(h===1?' hora':' horas');const d=Math.floor(h/24);return d===1?'ayer':'hace '+d+' días'};
@@ -1361,6 +1414,7 @@ async function xRpc(n,a){if(LIVE){try{const{data,error}=await sb.rpc(n,a);return
  if(n==='reviews_public')out=R.filter(z=>z.status==='publicada').map(z=>({name:z.name,stars:z.stars,body:z.body,photo:z.photo,t:z.filled_at}));
  if(n==='quote_submit'){Q.unshift({id:newId(),data:a.p,status:'nueva',created_at:new Date().toISOString()});out=true}
  if(n==='pay_submit'){const o=S.orders.find(q=>q.code===String(a.p_code).toUpperCase()&&String(q.wa||'').replace(/\D/g,'').slice(-4)===a.p_last4);if(o){(x.pay_proofs=x.pay_proofs||[]).unshift({id:newId(),code:o.code,path:a.p_path,amount:a.p_amount,status:'nueva',created_at:new Date().toISOString()})}out=!!o}
+ if(n==='lead_submit'){const d=a.p||{};if(String(d.name||'').trim().length<2||String(d.wa||'').replace(/\D/g,'').length<7)out=false;else{(x.leads=x.leads||[]).unshift({id:newId(),data:{...d,wa:String(d.wa).replace(/\D/g,'')},status:'nueva',created_at:new Date().toISOString()});out=true}}
  if(n==='recent_orders_public')out=S.orders.filter(o=>o.status!=='cancelado'&&o.items&&o.items[0]).slice(0,12).map(o=>({pid:o.items[0].pid,p:o.items[0].name,c:o.how==='domicilio'?o.zone:o.how==='nacional'?(o.ad&&o.ad.city)||'':'',t:o.date}));
  if(n==='public_load')out=S.orders.filter(o=>!['entregado','cancelado'].includes(o.status)).length;
  XS.put(x);return out}
@@ -1370,12 +1424,12 @@ const stars=n=>'<span class="stars" aria-label="'+n+' de 5 estrellas">'+'★★�
 function jpegSmall(file,max){return shrink(file,max).then(d=>d.length>380000?shrink(file,Math.round(max*.7)):d)}
 
 // --- datos que ve el panel
-let X={design_proofs:[],reviews:[],quotes:[],pay_proofs:[]},xLoadedAt=0,xTab='';
+let X={design_proofs:[],reviews:[],quotes:[],pay_proofs:[],leads:[]},xLoadedAt=0,xTab='';
 const xTabLoad=k=>{if(xTab!==k){xTab=k;setTimeout(()=>loadX(true),0)}else setTimeout(()=>loadX(),0)};
 async function loadX(force){if(!admin&&LIVE)return;if(!force&&Date.now()-xLoadedAt<30000)return;xLoadedAt=Date.now();
- const [a,b,c,d]=await Promise.all([xList('design_proofs'),xList('reviews'),xList('quotes'),xList('pay_proofs')]);
- const sg=()=>JSON.stringify([X.design_proofs,X.reviews,X.quotes,X.pay_proofs].map(L=>L.map(z=>z.id+z.status)));const sig=sg();
- X={design_proofs:a||[],reviews:b||[],quotes:c||[],pay_proofs:d||[]};
+ const [a,b,c,d,l]=await Promise.all([xList('design_proofs'),xList('reviews'),xList('quotes'),xList('pay_proofs'),xList('leads')]);
+ const sg=()=>JSON.stringify([X.design_proofs,X.reviews,X.quotes,X.pay_proofs,X.leads].map(L=>L.map(z=>z.id+z.status)));const sig=sg();
+ X={design_proofs:a||[],reviews:b||[],quotes:c||[],pay_proofs:d||[],leads:l||[]};
  if(sig!==sg())render()}
 const proofsOf=code=>X.design_proofs.filter(z=>z.code===code);
 const PST={pendiente:['⏳ Esperando respuesta',''],aprobado:['✅ Diseño aprobado','ok'],cambios:['✏️ Pidió cambios','due']};
@@ -1849,8 +1903,8 @@ function viewPanel(){
  if(!admin)return `<section class="band"><form class="gate" id="gate"><img src="${LOGO}" alt="" width="96" height="96" style="border-radius:50%"><h1>Panel interno</h1><p class="muted">Solo para ti.</p>${LIVE?`<input id="gem" type="email" placeholder="Tu correo" autocomplete="username" required style="margin-bottom:10px">`:''}<input id="pin" type="password" placeholder="${LIVE?'Contraseña':'Clave'}" autocomplete="current-password"><button class="btn pri" style="width:100%;margin-top:12px">Entrar</button>${LIVE?'':'<p class="muted small">Clave de prueba: 1234 (cámbiala en Ajustes).</p>'}</form></section>`;
  const toBuy=S.mats.filter(m=>m.stock!=null&&matStats(m).state!=='bien').length;
  const nSup=(S.support||[]).filter(x=>!x.done).length;
- const T=[['pedidos','Pedidos',S.orders.filter(toConfirm).length],['cotiz','💬 Cotizaciones',X.quotes.filter(z=>z.status==='nueva').length],['resenas','⭐ Reseñas',X.reviews.filter(z=>z.status==='nueva').length],['domis','📦 Domicilios',S.orders.filter(o=>o.how==='domicilio'&&!(o.domi&&(o.domi.prog||o.domi.via))&&!['entregado','cancelado'].includes(o.status)).length],['envios','🚚 Envíos nacionales',S.orders.filter(o=>o.how==='nacional'&&!(o.envio&&o.envio.guia)&&!['entregado','cancelado'].includes(o.status)).length],['soporte','Soporte',nSup],['clientas','Clientas',0],['visitas','Visitas',0],['ventas','Ventas',0],['material','Inventario',toBuy],['productos','Productos y precios',0],['horario','Entregas',0],['pagina','Página',0],['ajustes','Ajustes',0]];
- const body={visitas:panelVisits,soporte:panelSupport,clientas:panelClients,ventas:panelSales,pedidos:()=>{panelOrdersX();return panelOrders()},domis:panelDomis,cotiz:panelQuotes,resenas:panelReviews,envios:panelEnvios,material:panelMat,productos:panelProducts,horario:panelSched,ajustes:panelSettings,pagina:panelPage}[tab]();
+ const T=[['pedidos','Pedidos',S.orders.filter(toConfirm).length],['leads','💗 Interesadas',X.leads.filter(z=>z.status==='nueva').length],['cotiz','💬 Cotizaciones',X.quotes.filter(z=>z.status==='nueva').length],['resenas','⭐ Reseñas',X.reviews.filter(z=>z.status==='nueva').length],['domis','📦 Domicilios',S.orders.filter(o=>o.how==='domicilio'&&!(o.domi&&(o.domi.prog||o.domi.via))&&!['entregado','cancelado'].includes(o.status)).length],['envios','🚚 Envíos nacionales',S.orders.filter(o=>o.how==='nacional'&&!(o.envio&&o.envio.guia)&&!['entregado','cancelado'].includes(o.status)).length],['soporte','Soporte',nSup],['clientas','Clientas',0],['visitas','Visitas',0],['ventas','Ventas',0],['material','Inventario',toBuy],['productos','Productos y precios',0],['horario','Entregas',0],['pagina','Página',0],['ajustes','Ajustes',0]];
+ const body={visitas:panelVisits,soporte:panelSupport,clientas:panelClients,ventas:panelSales,pedidos:()=>{panelOrdersX();return panelOrders()},domis:panelDomis,leads:panelLeads,cotiz:panelQuotes,resenas:panelReviews,envios:panelEnvios,material:panelMat,productos:panelProducts,horario:panelSched,ajustes:panelSettings,pagina:panelPage}[tab]();
  const nYa=S.mats.filter(m=>m.stock!=null&&matStats(m).state==='ya').length;
  const nRec=S.orders.filter(toConfirm).length,nList=S.orders.filter(o=>o.status==='listo').length;
  const hoy=new Intl.DateTimeFormat('es-CO',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
