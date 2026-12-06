@@ -325,6 +325,15 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 #cartBar{display:none}
 @media(max-width:760px){#cartBar:not([hidden]){display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:65;justify-content:space-between;align-items:center;gap:10px;background:#d6457f;color:#fff;border:0;border-radius:999px;padding:14px 20px;font:inherit;font-size:15px;box-shadow:0 10px 28px rgba(214,69,127,.45);cursor:pointer}
  body.hasbar #helpBtn{bottom:84px!important}body.hasbar main{padding-bottom:76px}}
+.freehint{background:var(--soft);border:1px solid #ffc2da;border-radius:14px;padding:10px 14px;margin:12px 0;font-size:14px}.freehint .fbar{height:8px;border-radius:99px;background:#fff;margin-top:8px;overflow:hidden}.freehint .fbar i{display:block;height:100%;background:linear-gradient(90deg,#ff7ab3,#d6457f);border-radius:99px;transition:width .4s}.freehint.ok{background:linear-gradient(135deg,#ffe3ee,#ffd1e3);font-weight:600}.freehint a{color:var(--c1d);font-weight:700;white-space:nowrap}
+.freeset{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+#spop{position:fixed;left:16px;bottom:18px;z-index:45;max-width:340px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 30px rgba(184,51,106,.22);padding:12px 34px 12px 12px;transform:translateY(160%);opacity:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .35s;pointer-events:none}
+#spop.on{transform:none;opacity:1;pointer-events:auto}#spop a{display:flex;gap:10px;align-items:center;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.35}
+.spic{flex:none;width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:20px}#spop small{color:var(--mut)}.spok{color:var(--c1);font-weight:700}
+.spx{position:absolute;top:4px;right:6px;border:0;background:none;font-size:20px;line-height:1;padding:4px;color:var(--mut);cursor:pointer}
+.ov.on~#spop{display:none}body.hasbar #spop{bottom:84px}body.hasbar .toast{bottom:84px}
+@media(max-width:600px){#spop{left:10px;right:80px;max-width:none;bottom:14px}#spop a{font-size:13px}}
+@media(prefers-reduced-motion:reduce){#spop{transition:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -645,7 +654,7 @@ function viewHome(){
  </div></section>
  <section class="band" style="background:var(--soft)"><div class="wrap row2">
   <div><h3>Recogida</h3><p class="muted">${esc(S.sched.pickup)}<br>${esc(S.sched.hours)}</p></div>
-  <div><h3>Domicilios y envíos</h3><p class="muted">${esc(S.sched.delivery)}<br>${esc(S.sched.national)}</p></div>
+  <div><h3>Domicilios y envíos</h3><p class="muted">${freeFrom()?'<b style="color:var(--c1d)">🛵 Domicilio gratis en Medellín y alrededores en pedidos desde '+fmt(freeFrom())+'.</b><br>':''}${esc(S.sched.delivery)}<br>${esc(S.sched.national)}</p></div>
   <div><h3>¿Cómo va mi pedido?</h3><p class="muted">Con tu número de pedido puedes ver cada paso en <a href="#seguimiento">Mi pedido</a>.</p></div>
  </div></section>`;
 }
@@ -737,7 +746,7 @@ $('#dlg').addEventListener('click',e=>{
   const exNames=(p.extras||[]).filter(x=>cfg.extras.includes(x.id)).map(x=>x.name);
   const item={designAmt:cfg.design&&typeof p.design==='number'?p.design:0,pid:p.id,vid:v.id,paper:p.paperChoice?cfg.paper:'',paperName:p.paperChoice?mat(cfg.paper)?.short||'':'',back:cfg.back||'',backName:bk?(p.backLabel||'Reverso')+': '+bk.name:'',holo:hasHolo?cfg.holo:'',holoName:hasHolo?mat(cfg.holo).name:'',name:p.name,vname:p.variants.length>1?v.name:'',unit:p.unit,qty:cfg.qty,qtyFinal:cfg._qty,choices:{...cfg.choices},extras:[...cfg.extras],exNames,design:cfg.design,designTxt:cfg.design?(p.design==='cotiza'?'diseño (se cotiza)':'con diseño'):(p.design==='incl'?'diseño incluido':''),mode:cfg.mode==='parcial'||cfg.mode==='espera'?cfg.mode:'normal',notes:$('#nt').value.trim(),price:cfg._total,use,req,wait:cfg.mode==='espera',file:cfg.file||null};
   const ed=cfg.edit;if(ed!=null)cart[ed]=item;else{cart.push(item);trk('carrito',{pid:p.id,info:{q:item.qtyFinal,v:item.price}})}
-  saveCart();close();toast('Agregado al carrito');
+  saveCart();close();toast(freeToast()||'Agregado al carrito');
  }
 });
 $('#dlg').addEventListener('change',e=>{if(e.target.id==='qn'&&cfg){cfg.notes=$('#nt').value;cfg.qty=Math.max(1,parseInt(e.target.value)||1);cfg.mode='normal';renderCfg()}});
@@ -750,6 +759,7 @@ function openCart(){
  open(`<div class="dlghead"><h2>Tu pedido</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
   ${cart.map((i,k)=>`<div class="line"><div><b>${i.qtyFinal.toLocaleString('es-CO')} ${esc(i.name)}</b><br><span class="muted small">${esc(itemDesc(i))}</span><br>
    <button class="btn alt sm" type="button" data-edit="${k}">Editar</button> <button class="btn alt sm" type="button" data-del="${k}">Quitar</button></div><b class="price">${fmt(i.price)}</b></div>`).join('')}
+  ${freeHint(sum)}
   <form id="ck">
    <div class="ckstep"><span>1</span><h3>¿Cómo lo recibes?</h3></div>
    <div class="howgrid">${Object.keys(HOW).map((k,i)=>`<button class="howopt" type="button" data-how="${k}" aria-pressed="${i===0}">${icon(HOWI[k][2])}<b>${HOWI[k][0]}</b><span class="small">${HOWI[k][1]}</span></button>`).join('')}</div>
@@ -786,10 +796,15 @@ $('#dlg').addEventListener('click',e=>{
   $('#ccity').required=ship;$('#caddr').required=ship;$('#cbarrio').required=h==='domicilio';
   $('#ccityL').textContent=h==='nacional'?'Ciudad o municipio (y departamento)':'Municipio';$('#addrNote').textContent=h==='nacional'?S.sched.national:S.sched.delivery;updFee()}
 });
+const freeFrom=()=>Math.max(0,+((S.sched||{}).freeFrom||0));
+const freeOk=sum=>freeFrom()>0&&sum>=freeFrom();
+function freeHint(sum){const f=freeFrom();if(!f)return'';if(sum>=f)return `<div class="freehint ok">🎉 ¡Tu pedido tiene <b>domicilio gratis</b> en Medellín y alrededores!</div>`;
+ const pct=Math.max(4,Math.min(100,Math.round(sum/f*100)));return `<div class="freehint">🛵 Te faltan <b>${fmt(f-sum)}</b> para tener <b>domicilio gratis</b> en Medellín y alrededores. <a href="#catalogo" data-close>Agregar algo más</a><div class="fbar"><i style="width:${pct}%"></i></div></div>`}
+function freeToast(){const f=freeFrom();if(!f)return'';const s=cart.reduce((a,i)=>a+(+i.price||0),0);return s>=f?'¡Agregado! 🎉 Tu pedido ya tiene domicilio gratis':'Agregado 🩷 Te faltan '+fmt(f-s)+' para domicilio gratis'}
 const agilFeeOf=()=>S.agilOn===false?0:Math.round(cart.reduce((s,i)=>s+Math.max(0,i.price-(i.designAmt||0)),0)*(S.agilPct||0)/100/100)*100;
 function updFee(){if(!$('#ck'))return;const h=document.querySelector('[data-how][aria-pressed=true]').dataset.how;const sum=cart.reduce((s,i)=>s+i.price,0);
  let lbl='Recojo en el local',val='$0',fee=0;
- if(h==='domicilio'){const z=S.sched.zones[+$('#cz').value];lbl='Domicilio a '+(z?z.name:'');val=feeTxt(z);fee=z&&z.price!=null?z.price:0}
+ if(h==='domicilio'){const z=S.sched.zones[+$('#cz').value];lbl='Domicilio a '+(z?z.name:'');val=feeTxt(z);fee=z&&z.price!=null?z.price:0;if(freeOk(sum)){fee=0;val='Gratis 🎉'}}
  if(h==='nacional'){lbl='Envío nacional';val='se cotiza'}
  const ag=$('#cagil')&&$('#cagil').checked?agilFeeOf():0;if($('#agilLine')){$('#agilLine').hidden=!ag;$('#agilVal').textContent='+'+fmt(ag)}
  if($('#etaLine'))$('#etaLine').innerHTML=etaTxt(!!($('#cagil')&&$('#cagil').checked),h);$('#feeLbl').textContent=lbl;$('#feeVal').textContent=val;$('#totVal').textContent=fmt(sum+fee+ag)+(val==='por confirmar'||val==='se cotiza'?' + envío':'')}
@@ -799,17 +814,17 @@ $('#dlg').addEventListener('submit',async e=>{
  const how=document.querySelector('[data-how][aria-pressed=true]').dataset.how;
  const z=how==='domicilio'?S.sched.zones[+$('#cz').value]:null;
  const ad=how!=='recogida'?readAddr('c'):null;const addr=addrTxt(ad);
- const sub=cart.reduce((s,i)=>s+i.price,0);const fee=z&&z.price!=null?z.price:0;const agil=!!($('#cagil')&&$('#cagil').checked);const agilFee=agil?agilFeeOf():0;
+ const sub=cart.reduce((s,i)=>s+i.price,0);const freeS=how==='domicilio'&&freeOk(sub);const fee=freeS?0:(z&&z.price!=null?z.price:0);const agil=!!($('#cagil')&&$('#cagil').checked);const agilFee=agil?agilFeeOf():0;
  let code;
  if(LIVE){const btn=e.target.querySelector('button.pri');btn.disabled=true;btn.textContent='Enviando…';
-  const payload={noLam:!cart.some(itemLam),name:$('#cn').value.trim(),wa:$('#cw').value.replace(/\D/g,''),how,zone:z?z.name:'',fee,feePending:how==='nacional'||!!(z&&z.price==null),addr,ad,items:cart.map(({use,...i})=>i),files:[...attach,...cart.map(i=>i.file&&i.file.path).filter(x=>x&&/^adjuntos:ped\//.test(x))],sub,agil,agilFee,total:sub+fee+agilFee};
+  const payload={noLam:!cart.some(itemLam),name:$('#cn').value.trim(),wa:$('#cw').value.replace(/\D/g,''),how,zone:z?z.name:'',fee,feePending:how==='nacional'||(!freeS&&!!(z&&z.price==null)),freeShip:freeS,addr,ad,items:cart.map(({use,...i})=>i),files:[...attach,...cart.map(i=>i.file&&i.file.path).filter(x=>x&&/^adjuntos:ped\//.test(x))],sub,agil,agilFee,total:sub+fee+agilFee};
   const{data,error}=await sb.rpc('place_order',{p:payload});
   if(error||!data){btn.disabled=false;btn.textContent='Enviar cotización por WhatsApp';toast('No se pudo enviar. Revisa tu internet e inténtalo de nuevo.');return}
   code=data;if(cust){const up={id:cust.id,email:cust.email,name:payload.name,wa:payload.wa};if(ad)Object.assign(up,ad);if(payload.zone)up.zone=payload.zone;Object.assign(cust,up);custUpsert(up);custOrders=null;acTab='pedidos';attach.clear()}}else code='IP-'+(S.seq++);
- const o={code,date:new Date().toISOString(),name:$('#cn').value.trim(),wa:$('#cw').value.replace(/\D/g,''),how,zone:z?z.name:'',fee,feePending:how==='nacional'||(z&&z.price==null),addr,ad,items:cart.map(i=>JSON.parse(JSON.stringify(i))),files:cart.map(i=>i.file&&i.file.path).filter(Boolean),sub,agil,agilFee,total:sub+fee+agilFee,status:'recibido',hist:[{s:'recibido',t:new Date().toISOString()}]};
+ const o={code,date:new Date().toISOString(),name:$('#cn').value.trim(),wa:$('#cw').value.replace(/\D/g,''),how,zone:z?z.name:'',fee,feePending:how==='nacional'||(!freeS&&!!(z&&z.price==null)),freeShip:freeS,addr,ad,items:cart.map(i=>JSON.parse(JSON.stringify(i))),files:cart.map(i=>i.file&&i.file.path).filter(Boolean),sub,agil,agilFee,total:sub+fee+agilFee,status:'recibido',hist:[{s:'recibido',t:new Date().toISOString()}]};
  if(!LIVE){o.items.forEach(i=>i.use.forEach(u=>{const m=mat(u.m);if(!m)return;u.got=Math.min(u.got,m.stock);m.stock-=u.got;move(u.m,-u.got,'Pedido '+code)}));
  S.orders.unshift(o);save()}cart=[];saveCart();
- const txt=`¡Hola! 💖 Hice el pedido *${o.code}* en la página:\n`+o.items.map(i=>`• ${i.qtyFinal} ${i.name}${itemDesc(i)?' ('+itemDesc(i)+')':''}: ${fmt(i.price)}`).join('\n')+`\nProductos: ${fmt(o.sub)}${o.agil?`\nEntrega ágil: +${fmt(o.agilFee)}`:''}\n${how==='recogida'?'Recojo en el local':how==='domicilio'?`Domicilio a ${o.zone}: ${o.feePending?'por confirmar':fmt(o.fee)}\nDirección: ${o.addr}`:`Envío nacional a: ${o.addr} (valor por cotizar)`}\nTotal: ${fmt(o.total)}${o.feePending?' + envío':''}\nNombre: ${o.name}\n\nQuiero confirmar mi pedido y hacer mi abono 🩷`;
+ const txt=`¡Hola! 💖 Hice el pedido *${o.code}* en la página:\n`+o.items.map(i=>`• ${i.qtyFinal} ${i.name}${itemDesc(i)?' ('+itemDesc(i)+')':''}: ${fmt(i.price)}`).join('\n')+`\nProductos: ${fmt(o.sub)}${o.agil?`\nEntrega ágil: +${fmt(o.agilFee)}`:''}\n${how==='recogida'?'Recojo en el local':how==='domicilio'?`Domicilio a ${o.zone}: ${o.freeShip?'GRATIS 🎉':o.feePending?'por confirmar':fmt(o.fee)}\nDirección: ${o.addr}`:`Envío nacional a: ${o.addr} (valor por cotizar)`}\nTotal: ${fmt(o.total)}${o.feePending?' + envío':''}\nNombre: ${o.name}\n\nQuiero confirmar mi pedido y hacer mi abono 🩷`;
  trk('cotizacion',{info:{code:o.code,total:o.total}});identifyV(o.code);
  const waHref=waLink(S.wa,txt);window.__lastOrder={code:o.code,last4:String(o.wa||'').replace(/\D/g,'').slice(-4),half:Math.round((o.total||0)/2/100)*100};
  open(`<div class="dlghead"><h2>¡Ya casi! Falta un paso 🩷</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
@@ -1267,6 +1282,20 @@ async function payDecide(id,ok){const z=X.pay_proofs.find(q=>q.id===id);if(!z)re
  const r=await xUpdate('pay_proofs',id,{status:ok?'confirmado':'rechazado',amount:z.amount||null});if(r)z.status=ok?'confirmado':'rechazado';render();if(o)orderDlg(o.code);toast(ok?'Pago registrado 💖':'Comprobante rechazado')}
 /* ---------- Cuenta regresiva de temporada ---------- */
 const PROMO_PRE=[['navidad','🎄 Navidad','Pide antes del {fecha} y recíbelo antes de Navidad 🎄','12-15T23:59'],['madre','💐 Día de la Madre','Pide antes del {fecha} y sorprende a tus clientas en el Día de la Madre 💐','05-01T23:59'],['amor','💘 Amor y Amistad','Pide antes del {fecha} y recíbelo para Amor y Amistad 💘','09-08T23:59'],['anio','🎆 Año nuevo','Pide antes del {fecha} y empieza el año con tu marca brillando 🎆','12-28T23:59']];
+/* ---------- Avisos de pedidos reales ---------- */
+let SP={list:null,i:0,shown:0};
+const agoH=t=>{const m=Math.floor((Date.now()-new Date(t))/60000);if(m<2)return'hace un momento';if(m<60)return'hace '+m+' min';const h=Math.floor(m/60);if(h<24)return'hace '+h+(h===1?' hora':' horas');const d=Math.floor(h/24);return d===1?'ayer':'hace '+d+' días'};
+async function spLoad(){const r=await xRpc('recent_orders_public',{});SP.list=Array.isArray(r)?r.filter(x=>x&&x.p&&Date.now()-new Date(x.t)<7*864e5):[]}
+function spShow(){if(admin||curV==='panel'||(S.sched||{}).social===false||!SP.list||!SP.list.length||SP.shown>=4||document.hidden||$('#ov').classList.contains('on'))return;
+ try{if(sessionStorage.getItem('ip-sp-x'))return}catch(e){}
+ const x=SP.list[SP.i++%SP.list.length];SP.shown++;const pr=x.pid&&prod(x.pid);const name=pr&&!pr.hidden?pr.name:x.p;
+ let el=document.getElementById('spop');if(!el){el=document.createElement('div');el.id='spop';el.setAttribute('role','status');document.body.appendChild(el)}
+ el.innerHTML=`<button type="button" class="spx" aria-label="Cerrar aviso">×</button><a href="${pr&&!pr.hidden?'#p-'+esc(pr.id):'#catalogo'}"><span class="spic">🛍️</span><span><b>Una clienta${x.c?' de '+esc(x.c):''}</b> pidió <b>${esc(name)}</b><br><small>${agoH(x.t)} · <span class="spok">pedido real ✓</span></small></span></a>`;
+ requestAnimationFrame(()=>el.classList.add('on'));clearTimeout(spShow.t);spShow.t=setTimeout(()=>el.classList.remove('on'),7000)}
+async function spInit(){await spLoad();setTimeout(spShow,8000);setInterval(spShow,32000)}
+document.addEventListener('click',e=>{if(!e.target.closest)return;if(e.target.closest('.spx')){try{sessionStorage.setItem('ip-sp-x','1')}catch(err){}const el=$('#spop');if(el)el.classList.remove('on')}else if(e.target.closest('#spop a')){const el=$('#spop');if(el)el.classList.remove('on')}});
+function spAdmin(){return `<div class="box"><h2>🔔 Avisos de pedidos reales</h2><p class="muted small">Mientras alguien mira tu página, abajo le sale un aviso chiquito como <i>«Una clienta de Bello pidió Tarjeta laminado holográfico · hace 2 horas»</i>. Son pedidos reales de los últimos 7 días: solo se ve el municipio y el producto, nunca el nombre ni el teléfono. Si no hay pedidos recientes, no sale nada. Máximo 4 avisos por visita.</p>
+ <label class="toggle"><input type="checkbox" id="spOn" ${(S.sched||{}).social===false?'':'checked'}><span><b>Mostrar avisos de pedidos</b></span></label></div>`}
 function promoEnd(){const p=S.promo||{};const d=new Date(p.until||'');return isNaN(d)?null:d}
 function promoActive(){const p=S.promo||{},e=promoEnd();return !!(p.on&&e&&e>Date.now())}
 function promoLeft(){const e=promoEnd();let t=Math.max(0,Math.floor((e-Date.now())/1000));const d=Math.floor(t/86400);t%=86400;const h=Math.floor(t/3600);t%=3600;const m=Math.floor(t/60),sg=t%60;
@@ -1332,6 +1361,7 @@ async function xRpc(n,a){if(LIVE){try{const{data,error}=await sb.rpc(n,a);return
  if(n==='reviews_public')out=R.filter(z=>z.status==='publicada').map(z=>({name:z.name,stars:z.stars,body:z.body,photo:z.photo,t:z.filled_at}));
  if(n==='quote_submit'){Q.unshift({id:newId(),data:a.p,status:'nueva',created_at:new Date().toISOString()});out=true}
  if(n==='pay_submit'){const o=S.orders.find(q=>q.code===String(a.p_code).toUpperCase()&&String(q.wa||'').replace(/\D/g,'').slice(-4)===a.p_last4);if(o){(x.pay_proofs=x.pay_proofs||[]).unshift({id:newId(),code:o.code,path:a.p_path,amount:a.p_amount,status:'nueva',created_at:new Date().toISOString()})}out=!!o}
+ if(n==='recent_orders_public')out=S.orders.filter(o=>o.status!=='cancelado'&&o.items&&o.items[0]).slice(0,12).map(o=>({pid:o.items[0].pid,p:o.items[0].name,c:o.how==='domicilio'?o.zone:o.how==='nacional'?(o.ad&&o.ad.city)||'':'',t:o.date}));
  if(n==='public_load')out=S.orders.filter(o=>!['entregado','cancelado'].includes(o.status)).length;
  XS.put(x);return out}
 const XQ=()=>new URLSearchParams(location.hash.split('?')[1]||'');
@@ -1471,7 +1501,7 @@ document.addEventListener('submit',async e=>{
   trk&&trk('cotizacion',{info:{what:d.what}});
   e.target.outerHTML='<div class="box" style="text-align:center;padding:26px"><div style="font-size:42px">✨</div><h2>¡Recibimos tu solicitud!</h2><p class="muted">Te enviamos la cotización por WhatsApp muy pronto 💖</p><a class="btn alt" href="#catalogo">Ver catálogo</a></div>'}
 });
-setTimeout(()=>{loadPubRev();loadLoad()},LIVE?1200:300);setTimeout(updCartBar,50);window.addEventListener('hashchange',()=>setTimeout(updCartBar,30));
+setTimeout(()=>{loadPubRev();loadLoad()},LIVE?1200:300);setTimeout(spInit,LIVE?2500:800);setTimeout(updCartBar,50);window.addEventListener('hashchange',()=>setTimeout(updCartBar,30));
 // Programar domicilio (Logística PYG)
 const PYG_URL='https://logisticapyg.com/cliente';const PYG_TRACK='https://logisticapyg.com/rastrear';
 const DSZ=[['pequeno','Pequeño','30×30 cm'],['mediano','Mediano','50×40 cm'],['grande','Grande / especial','80×60 cm']];
@@ -1841,7 +1871,7 @@ function ocard(o,showSt){const c=custOf(o);const nx=o.status!=='cancelado'?nextS
  <div class="ohead"><b class="ocode">${esc(o.code)}</b><span class="small muted">${ago(o.date)}</span></div>
  <div class="ctop">${avHtml(c||{name:o.name})}<div><b>${esc(c&&c.brand||o.name)}</b><span class="small muted">${c&&c.brand?esc(o.name)+' · ':''}${esc(o.wa)}</span></div></div>
  <ul class="oitems">${o.items.slice(0,3).map(i=>`<li><b>${Number(i.qtyFinal).toLocaleString('es-CO')}</b> ${esc(i.name)}${i.holoName?' · '+esc(i.holoName.replace(/^Holográfico /,'')):i.vname&&i.vname!=='Estándar'?' · '+esc(i.vname):''}</li>`).join('')}${o.items.length>3?`<li class="muted">+${o.items.length-3} más</li>`:''}</ul>
- <div class="obadges">${showSt?`<span class="pill ${esc(o.status)}">${esc(stName(o))}</span>`:''}<span class="tag">${o.how==='recogida'?'Recoge':o.how==='domicilio'?'Domicilio'+(o.zone?' · '+esc(o.zone):''):'Nacional'}</span>${o.src==='whatsapp'?'<span class="tag">Por WhatsApp</span>':''}${o.agil?'<span class="tag hot">⚡ Entrega ágil</span>':''}${o.items.some(i=>i.design)?'<span class="tag">Con diseño</span>':''}${o.domi&&o.domi.guia?`<span class="tag">🛵 Guía ${esc(o.domi.guia)}</span>`:o.domi&&(o.domi.prog||o.domi.via)?'<span class="tag">📦 Domi programado</span>':o.domiData?'<span class="tag">📝 Datos de domi</span>':''}${o.envio&&o.envio.guia?`<span class="tag">🚚 ${esc(o.envio.carrier||'Guía')} ${esc(o.envio.guia)}</span>`:''}${payNew(o.code)?'<span class="tag hot">💳 Pago por revisar</span>':''}${(()=>{const pz=proofsOf(o.code)[0];return pz?`<span class="tag ${pz.status==='cambios'?'hot':''}">${pz.status==='aprobado'?'✅ Diseño aprobado':pz.status==='cambios'?'✏️ Pidió cambios':'🎨 Prueba enviada'}</span>`:''})()}${onHold(o)?`<span class="tag${(Date.now()-new Date(o.hold.t))>3*864e5?' hot':''}">⏸ Esperando pago · ${ago(o.hold.t)}</span>`:''}${o.status==='cancelado'&&o.cancelWhy?`<span class="tag">${esc(o.cancelWhy)}</span>`:''}${lack?'<span class="tag hot">Falta material</span>':''}</div>
+ <div class="obadges">${showSt?`<span class="pill ${esc(o.status)}">${esc(stName(o))}</span>`:''}<span class="tag">${o.how==='recogida'?'Recoge':o.how==='domicilio'?'Domicilio'+(o.zone?' · '+esc(o.zone):''):'Nacional'}</span>${o.src==='whatsapp'?'<span class="tag">Por WhatsApp</span>':''}${o.freeShip?'<span class="tag">🎁 Domicilio gratis</span>':''}${o.agil?'<span class="tag hot">⚡ Entrega ágil</span>':''}${o.items.some(i=>i.design)?'<span class="tag">Con diseño</span>':''}${o.domi&&o.domi.guia?`<span class="tag">🛵 Guía ${esc(o.domi.guia)}</span>`:o.domi&&(o.domi.prog||o.domi.via)?'<span class="tag">📦 Domi programado</span>':o.domiData?'<span class="tag">📝 Datos de domi</span>':''}${o.envio&&o.envio.guia?`<span class="tag">🚚 ${esc(o.envio.carrier||'Guía')} ${esc(o.envio.guia)}</span>`:''}${payNew(o.code)?'<span class="tag hot">💳 Pago por revisar</span>':''}${(()=>{const pz=proofsOf(o.code)[0];return pz?`<span class="tag ${pz.status==='cambios'?'hot':''}">${pz.status==='aprobado'?'✅ Diseño aprobado':pz.status==='cambios'?'✏️ Pidió cambios':'🎨 Prueba enviada'}</span>`:''})()}${onHold(o)?`<span class="tag${(Date.now()-new Date(o.hold.t))>3*864e5?' hot':''}">⏸ Esperando pago · ${ago(o.hold.t)}</span>`:''}${o.status==='cancelado'&&o.cancelWhy?`<span class="tag">${esc(o.cancelWhy)}</span>`:''}${lack?'<span class="tag hot">Falta material</span>':''}</div>
  <div class="ofoot"><b class="price">${fmt(o.total)}${o.feePending?' <span class="small muted">+ envío</span>':''}</b><span class="pill pay-${payState(o)}">${PAYN[payState(o)]}${payState(o)==='abono'?' · debe '+fmt(dueOf(o)):''}</span></div>
  <div class="oacts"><button class="btn alt sm" type="button" data-open="${esc(o.code)}">Ver y gestionar</button>${nx?`<button class="btn sm" type="button" data-adv="${esc(o.code)}">Pasar a ${esc(STSHORT[nx]||nx)} →</button>`:''}</div>
  </article>`}
@@ -2142,7 +2172,8 @@ function panelProducts(){
 function panelSched(){
  return `<div class="box"><h2>Tarifas de domicilio · Medellín y alrededores</h2><p class="muted small">El cliente escoge su municipio y el valor se suma a su cotización. Si dejas un valor vacío, le sale "por confirmar".</p>
  ${S.sched.zones.map((z,i)=>`<div class="line"><input value="${esc(z.name)}" data-zn="${i}" aria-label="Municipio o zona" style="max-width:260px"><span class="qtyrow"><input type="number" min="0" step="500" value="${z.price??''}" placeholder="Valor" data-zp="${i}" aria-label="Valor del domicilio"><button class="btn alt sm" type="button" data-zd="${i}" aria-label="Quitar">Quitar</button></span></div>`).join('')}
- <button class="btn alt sm" type="button" id="addZone" style="margin-top:12px">Agregar municipio o zona</button></div>
+ <button class="btn alt sm" type="button" id="addZone" style="margin-top:12px">Agregar municipio o zona</button>
+ <div class="freeset"><label for="freeFrom">🎁 Domicilio gratis desde (valor de los productos)</label><input id="freeFrom" type="number" min="0" step="1000" value="${S.sched.freeFrom||''}" placeholder="Ej.: 150000" style="max-width:200px"><p class="small muted" style="margin:6px 0 0">Si los productos del pedido llegan a este valor, el domicilio en Medellín y alrededores le sale gratis, y en el carrito la clienta ve cuánto le falta. Déjalo vacío para no ofrecerlo. No aplica a envíos nacionales.</p></div></div>
  <div class="box"><h2>Entrega ágil</h2><p class="muted small">La clienta puede pedir que aceleres su pedido. Se suma un porcentaje del valor de los productos (sin diseño ni envío).</p>
  <label class="toggle" style="border-style:solid"><input type="checkbox" id="agOn" ${S.agilOn!==false?'checked':''}><span><b>Ofrecer entrega ágil en el carrito</b></span></label>
  <label for="agPct">Porcentaje adicional</label><input id="agPct" type="number" min="0" max="300" value="${S.agilPct??50}" style="max-width:140px"></div>
@@ -2155,7 +2186,7 @@ function panelSched(){
  <button class="btn pri" type="button" id="saveSched" style="margin-top:14px">Guardar</button></div>`;
 }
 function panelPage(){
- return `${promoAdmin()}${LIVE?'':'<div class="notice"><strong>Importante:</strong> en esta vista de prueba lo que cambies se guarda solo en este dispositivo. Cuando la página esté publicada con Supabase, tus clientas verán los cambios al instante.</div>'}
+ return `${promoAdmin()}${spAdmin()}${LIVE?'':'<div class="notice"><strong>Importante:</strong> en esta vista de prueba lo que cambies se guarda solo en este dispositivo. Cuando la página esté publicada con Supabase, tus clientas verán los cambios al instante.</div>'}
  <div class="box"><h2>Inicio de la página</h2>
   <label for="pgt">Título grande</label><input id="pgt" value="${esc(S.page.title)}" maxlength="80">
   <label for="pgs">Texto debajo del título</label><textarea id="pgs" rows="3" maxlength="260">${esc(S.page.sub)}</textarea>
@@ -2215,6 +2246,8 @@ document.addEventListener('change',e=>{
  if(t.id==='phx'){S.photoExtra=Math.max(0,+t.value||0);save();toast('Recargo guardado')}
  if(t.dataset.zn!=null){S.sched.zones[+t.dataset.zn].name=t.value.trim()||'Zona';save()}
  if(t.dataset.zp!=null){S.sched.zones[+t.dataset.zp].price=t.value===''?null:Math.max(0,+t.value);save()}
+ if(t.id==='freeFrom'){S.sched.freeFrom=t.value===''?0:Math.max(0,Math.round(+t.value||0));save();toast(S.sched.freeFrom?'Domicilio gratis desde '+fmt(S.sched.freeFrom)+' 🎁':'Domicilio gratis desactivado')}
+ if(t.id==='spOn'){S.sched.social=t.checked;save();toast(t.checked?'Avisos de pedidos activados 🔔':'Avisos de pedidos desactivados')}
 });
 document.addEventListener('input',e=>{const id=e.target.id;if(id==='oq'||id==='cq'){if(id==='oq')oq=e.target.value;else cq=e.target.value;const pos=e.target.selectionStart;render();const n=document.getElementById(id);if(n){n.focus();n.setSelectionRange(pos,pos)}}
  if(id==='calcQ'){const q=Math.max(0,+e.target.value||0);$('#calcR').textContent=Math.ceil(q/8)+' hoja'+(Math.ceil(q/8)===1?'':'s')}});
