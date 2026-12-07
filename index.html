@@ -1341,6 +1341,23 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
  if(t.dataset.lf){leadF=t.dataset.lf;render()}
  if(t.dataset.lwa){const z=X.leads.find(q=>q.id===t.dataset.lwa);if(!z)return;const wa=String(z.data.wa||'').replace(/\D/g,'');openTab(waLink(wa.length===10?'57'+wa:wa,leadMsg(z)));if(z.status==='nueva')leadSet(z.id,'contactada')}
  if(t.dataset.lst){leadSet(t.dataset.lst,t.dataset.v);toast(t.dataset.v==='compro'?'¡Qué bien! 💖':t.dataset.v==='descartada'?'Descartada':'Movida a nuevas')}});
+/* ---------- Acceso al panel ---------- */
+function accBox(){setTimeout(async()=>{try{const{data}=await sb.auth.getUser();const el=$('#accEm');if(el&&data&&data.user)el.textContent=data.user.email}catch(e){}},0);
+ return `<div class="box"><h2>🔐 Acceso a tu panel</h2><p class="muted small">Entras con el correo <b id="accEm">…</b>.</p>
+ <h3 style="margin:14px 0 6px">Cambiar contraseña</h3><form id="accPass"><div class="row2"><div><label for="acP0">Contraseña actual</label><input id="acP0" type="password" autocomplete="current-password" required></div><div></div>
+ <div><label for="acP1">Nueva contraseña</label><input id="acP1" type="password" autocomplete="new-password" minlength="8" required></div><div><label for="acP2">Repite la nueva contraseña</label><input id="acP2" type="password" autocomplete="new-password" minlength="8" required></div></div>
+ <p class="small muted" style="margin:6px 0 0">Mínimo 8 caracteres. Mezcla letras y números.</p><button class="btn pri sm" style="margin-top:10px">Cambiar contraseña</button></form>
+ <h3 style="margin:22px 0 6px">Cambiar correo</h3><form id="accMail"><label for="acM1">Nuevo correo</label><input id="acM1" type="email" autocomplete="email" required style="max-width:340px">
+ <label for="acM0">Tu contraseña actual</label><input id="acM0" type="password" autocomplete="current-password" required style="max-width:340px">
+ <p class="small muted" style="margin:6px 0 0">Te llega un correo de confirmación al correo nuevo (y puede que también al actual). Hasta que lo confirmes, sigues entrando con el correo de siempre.</p><button class="btn pri sm" style="margin-top:10px">Cambiar correo</button></form></div>`}
+async function accCheck(pw){const{data}=await sb.auth.getUser();const em=data&&data.user&&data.user.email;if(!em)return null;const{error}=await sb.auth.signInWithPassword({email:em,password:pw});return error?null:em}
+document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='accPass'&&f.id!=='accMail')return;e.preventDefault();const btn=f.querySelector('button');btn.disabled=true;
+ try{if(f.id==='accPass'){const p1=$('#acP1').value,p2=$('#acP2').value;if(p1.length<8){toast('La nueva contraseña debe tener mínimo 8 caracteres');return}if(p1!==p2){toast('Las contraseñas nuevas no coinciden');return}
+   if(!await accCheck($('#acP0').value)){toast('La contraseña actual no es correcta');return}const{error}=await sb.auth.updateUser({password:p1});if(error){toast('No se pudo cambiar: '+(error.message||'intenta de nuevo'));return}f.reset();toast('¡Contraseña cambiada! 🔐')}
+  else{const nm=$('#acM1').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nm)){toast('Escribe un correo válido');return}const old=await accCheck($('#acM0').value);if(!old){toast('La contraseña no es correcta');return}if(nm===old.toLowerCase()){toast('Ese ya es tu correo');return}
+   const r1=await sb.rpc('admin_add_email',{p_email:nm});if(!r1||r1.error){toast('Falta correr la actualización 14 en Supabase');return}
+   const{error}=await sb.auth.updateUser({email:nm},{emailRedirectTo:SITE+'#panel'});if(error){toast('No se pudo cambiar: '+(error.message||'intenta de nuevo'));return}f.reset();toast('Revisa '+nm+' y confirma el cambio 📩')}}
+ finally{btn.disabled=false}});
 /* ---------- Facturas ---------- */
 const INV_KINDS=[['factura','Factura de venta','FAC'],['cotizacion','Cotización','COT'],['cobro','Cuenta de cobro','CC']];
 const INV_ME0={name:'IMPRESOS Y PUBLICIDAD MEDELLÍN',nit:'',tel:'+57 (305) 443 5259',email:'impresionesypublicidadmedellin@gmail.com',ig:'@impresosypublicidadmedellin',web:'impresosypublicidad.com'};
@@ -2416,6 +2433,7 @@ function panelSettings(){
  <div class="row2"><div><label for="sw2">WhatsApp del negocio (con 57)</label><input id="sw2" value="${esc(S.wa)}" inputmode="tel"></div><div><label for="sig">Instagram</label><input id="sig" value="${esc(S.ig)}"></div>${LIVE?'':`<div><label for="sp">Clave del panel</label><input id="sp" value="${esc(S.pin)}"></div><div><label for="sq">Próximo número de pedido</label><input id="sq" type="number" min="1" value="${S.seq}"></div>`}</div>
  <p class="muted small">Los números de pedido se crean solos y en orden (IP-1001, IP-1002…).${LIVE?' Para empezar desde otro número, cámbialo una vez en Supabase (ver los pasos).':' Cámbialo solo si quieres que empiecen desde otro número.'}</p>
  <button class="btn pri" type="button" id="saveSet" style="margin-top:14px">Guardar</button></div>
+ ${LIVE?accBox():''}
  <div class="box"><h2>💳 Pago del abono en la página</h2><p class="muted small">Cuando escribes tu llave, la clienta la ve después de hacer su pedido (y en "Mi pedido") con el botón para subir el comprobante. Los comprobantes te llegan en Pedidos → "💳 Pagos por revisar".</p>
  <div class="row2"><div><label for="payKey">Tu llave Bre-B</label><input id="payKey" value="${esc((S.pay||{}).key||'')}" placeholder="Ej.: @impresos o tu número" data-payset="key"></div><div><label for="payHolder">A nombre de</label><input id="payHolder" value="${esc((S.pay||{}).holder||'')}" placeholder="Ej.: María José Betancur" data-payset="holder"></div></div>
  <label for="payNote">Nota (opcional)</label><input id="payNote" value="${esc((S.pay||{}).note||'')}" placeholder="Ej.: También recibimos Nequi y Bancolombia" data-payset="note">
