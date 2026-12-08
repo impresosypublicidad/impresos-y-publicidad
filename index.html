@@ -361,6 +361,12 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 #closedBar{background:#fff0f6;border-bottom:1px solid #ffc2da;color:var(--ink);text-align:center;font-size:14px;padding:9px 14px}#closedBar b{color:var(--c1d)}
 .clnote{display:inline-block;background:#fff0f6;border-radius:10px;padding:4px 10px;margin-bottom:4px;font-size:13px}
 .qkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}.qkgrid .box{margin:0}.qktxt{white-space:pre-line;font-size:14px;color:#4a3d44;background:#fff6fa;border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.homeq{padding-top:26px;padding-bottom:0}.hsearch{display:flex;gap:10px;background:#fff;border:2px solid #ffc2da;border-radius:999px;padding:6px 6px 6px 18px;box-shadow:0 10px 26px rgba(184,51,106,.12)}.hsearch input{border:0;outline:0;flex:1;font-size:16px;background:transparent;margin:0;padding:8px 0}.hsearch .btn{flex:none}
+.hsres{background:#fff;border:1px solid var(--line);border-radius:18px;margin-top:8px;padding:6px;box-shadow:0 12px 28px rgba(184,51,106,.14)}.hsres a{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;text-decoration:none;color:var(--ink)}.hsres a:hover{background:#fff6fa}.hsres img{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--soft)}.hsres span{display:flex;flex-direction:column}.hsres small{color:var(--mut);font-size:12px}.hsres .hsall{justify-content:center;font-weight:700;color:var(--c1d)}.hsres p{margin:8px 10px}
+.tools2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}.tools2 .box{margin:0}
+.pqopts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}.pqopt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;border:2px solid var(--line);border-radius:16px;padding:12px 14px;background:#fff}.pqopt small{color:var(--mut);font-size:12px}.pqopt .pqp{font-size:22px;font-weight:800;color:var(--c1d);margin-top:6px}.pqopt[aria-checked="true"]{border-color:var(--c1);background:#fff0f6;box-shadow:0 6px 16px rgba(214,69,127,.18)}.pqopt:focus-visible{outline:3px solid #ffb3d1}
+#pqOut.busy{opacity:.55;transition:opacity .2s}
+@media(max-width:760px){.tools2{grid-template-columns:1fr}.hsearch .btn{padding:10px 16px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -668,13 +674,15 @@ function viewHome(){
   <p>${esc(S.page.sub)}</p>
   <div class="chips"><a class="btn" href="#catalogo" style="display:inline-block;text-decoration:none">${esc(S.page.btn||'Ver catálogo')}</a><a class="btn alt" data-wagate="1" href="#catalogo" style="display:inline-block;text-decoration:none">Escríbenos por WhatsApp</a></div></div>
   <div class="fig">${`<img class="heroimg" src="${okImg(S.page.hero)?S.page.hero:HERO_DEF}" alt="Tarjetas con laminado holográfico de Impresos y Publicidad">`}</div></div></section>
+ <section class="band homeq"><div class="wrap"><form class="hsearch" id="hsF" role="search"><input id="hqs" type="search" placeholder="🔎 ¿Qué buscas? Holográfico, volantes, stickers, bonos…" autocomplete="off" aria-label="Buscar productos"><button class="btn pri">Buscar</button></form><div id="hsRes" class="hsres" hidden></div>
+ <div class="tools2">${calcCta()}${pcotCta()}</div></div></section>
  <section class="band"><div class="wrap"><h2>Así de fácil es pedir</h2>
   <div class="steps3"><div class="step"><b>Escoge</b><p class="muted">Entra al catálogo, elige tu producto, la cantidad y el acabado que más te guste.</p></div>
   <div class="step"><b>Cotiza</b><p class="muted">Envíanos tu cotización por WhatsApp. Te confirmamos los detalles y los datos de pago.</p></div>
   <div class="step"><b>Recibe</b><p class="muted">Sigue tu pedido en línea y recíbelo a domicilio, recógelo o te lo enviamos a toda Colombia.</p></div></div>
  </div></section>
  ${(()=>{const B=S.products.filter(p=>!p.hidden&&BADGE[p.badge]).sort((a,b)=>(a.badge==='mas'?0:1)-(b.badge==='mas'?0:1)).slice(0,8);return B.length?`<section class="band" style="padding-top:0"><div class="wrap"><h2>${B.some(p=>p.badge==='mas')?'Los favoritos de nuestras clientas':'Lo nuevo'}</h2><div class="grid">${B.map(pcardHtml).join('')}</div></div></section>`:''})()}
- <section class="band" style="padding-bottom:0"><div class="wrap">${calcCta()}</div></section>${reviewsHtml()}
+ ${reviewsHtml()}
  <section class="band" style="padding-top:0"><div class="wrap"><h2>¿Qué necesitas hoy?</h2>
   <div class="catgrid">${catsVis().map(([k,n])=>`<a class="cattile" href="#cat-${k}"><i><svg viewBox="0 0 24 24">${ICON[k]}</svg></i><b>${n}</b><span class="muted small">${DESC[k]||(k==='kits'?'Combos listos para tu marca':'')}</span></a>`).join('')}</div>
   <p style="margin-top:20px"><a class="btn" href="#catalogo" style="display:inline-block;text-decoration:none">Ver todo el catálogo</a></p>
@@ -700,7 +708,7 @@ function viewCatalog(){
   <h3 style="margin-top:22px">Glitter y sencillos</h3><div class="lamgrid">${['glitter','brillo','mate'].map(mat).filter(Boolean).map(m=>`<figure><img src="${esc(m.img)}" alt="" loading="lazy"><figcaption>${esc(m.name.replace('Laminado ','').replace(/^./,c=>c.toUpperCase()))}</figcaption></figure>`).join('')}</div>
  </div></section>
  ${quoteCta()}
- <section class="band" style="padding-top:0"><div class="wrap">${calcCta()}</div></section>
+ <section class="band" style="padding-top:0"><div class="wrap"><div class="tools2">${calcCta()}${pcotCta()}</div></div></section>
  `;
 }
 function openCfg(pid,editIdx,preset){if(editIdx==null&&!admin)trk('producto',{pid,page:curV});
@@ -1449,16 +1457,17 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset
  if(t.id==='oDue'){const b=t.parentElement.querySelector('.duetag,.small');if(b)b.outerHTML=o.dueDate?dueTag(o):'<span class="small muted">Ponla para verla en la Agenda</span>'}if(curV==='panel')render()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('agrow'))orderDlg(e.target.dataset.cmd)});
 /* ---------- Cotizador ---------- */
-const QC0={paper:{opalina:['Opalina',340],foto:['Fotográfico grueso 280 g',950],fotov:['Fotográfico volantes',800]},lam:{mate:['Mate o brillo UV',1000],glitter:['Glitter',1875],holo:['Holográfico',1875]},corte:5000,tinta:500,waste:5,min:60000,level:1};
+const QC0={paper:{opalina:['Opalina',340],foto:['Fotográfico grueso 280 g',950],fotov:['Fotográfico volantes',800]},lam:{mate:['Mate o brillo UV',1000],glitter:['Glitter',1875],holo:['Holográfico',1875]},corte:5000,tinta:500,waste:5,min:60000,level:1,envio:10,trabajo:300};
 let QV={name:'Postales',w:8,h:11,qty:30,sheet:'carta',paper:'opalina',sides:1,lsides:1,gap:0,per:'',pick:{none:true,mate:true,glitter:true,holo:false}};
 const qcRow=()=>X.invoices.find(z=>z.data&&z.data.type==='qcost');
 function qc(){let l={};try{l=JSON.parse(localStorage.getItem('ip-qcost')||'{}')}catch(e){}const c=((qcRow()||{}).data||{}).qc||l;const r=JSON.parse(JSON.stringify(QC0));
- if(c.paper)Object.keys(r.paper).forEach(k=>{if(c.paper[k]!=null)r.paper[k][1]=+c.paper[k]});if(c.lam)Object.keys(r.lam).forEach(k=>{if(c.lam[k]!=null)r.lam[k][1]=+c.lam[k]});['corte','tinta','waste','min','level'].forEach(k=>{if(c[k]!=null&&c[k]!=='')r[k]=+c[k]});return r}
+ if(c.paper)Object.keys(r.paper).forEach(k=>{if(c.paper[k]!=null)r.paper[k][1]=+c.paper[k]});if(c.lam)Object.keys(r.lam).forEach(k=>{if(c.lam[k]!=null)r.lam[k][1]=+c.lam[k]});['corte','tinta','waste','min','level','envio','trabajo'].forEach(k=>{if(c[k]!=null&&c[k]!=='')r[k]=+c[k]});return r}
 function fitN(W,H,w,h){if(!(w>0&&h>0))return 0;const best=(W,H,a,b)=>{let m=0;const ra=Math.floor(H/b);for(let r=0;r<=ra;r++){const n1=r*Math.floor(W/a);const rem=H-r*b;const n2=Math.floor(W/b)*Math.floor(rem/a);m=Math.max(m,n1+n2)}return m};return Math.max(best(W,H,w,h),best(W,H,h,w))}
-function qCalc(){const C=qc();const sh=QV.sheet==='a4'?[21,29.7]:[21.6,27.9];const g=+QV.gap||0;const per=+QV.per>0?+QV.per:fitN(sh[0]-1+g,sh[1]-1+g,(+QV.w||0)+g,(+QV.h||0)+g);
+function qCalc(){return qCalcP(QV,qc())}
+function qCalcP(QV,C){const sh=QV.sheet==='a4'?[21,29.7]:[21.6,27.9];const g=+QV.gap||0;const per=+QV.per>0?+QV.per:fitN(sh[0]-1+g,sh[1]-1+g,(+QV.w||0)+g,(+QV.h||0)+g);
  const qty=Math.max(0,Math.round(+QV.qty||0));const hojas=per?Math.ceil(qty/per):0;const rep=hojas?Math.ceil(hojas*(C.waste/100)):0;const H=hojas+rep;
- const base=H*C.paper[QV.paper][1]+H*QV.sides*C.tinta;
- const opt=(k)=>{let cost=base,lam=0,corte=0;if(k!=='none'){lam=H*QV.lsides*C.lam[k][1];corte=k==='mate'?C.corte:0}cost+=lam+corte;
+ const ship=1+(+C.envio||0)/100;const base=H*C.paper[QV.paper][1]*ship+H*QV.sides*C.tinta+H*(+C.trabajo||0);
+ const opt=(k)=>{let cost=base,lam=0,corte=0;if(k!=='none'){lam=H*QV.lsides*C.lam[k][1]*ship;corte=k==='mate'?C.corte:0}cost+=lam+corte;
   const f=(cost<30000?4:cost<60000?2.6:cost<150000?2:1.5)*(C.level||1);let price=Math.max(C.min,cost*f);price=Math.ceil(price/5000)*5000;return{k,cost:Math.round(cost),lam,corte,price}};
  return{C,per,hojas,rep,H,base,opts:['none','mate','glitter','holo'].map(opt)}}
 const QLN={none:'Sin laminado',mate:'Con laminado mate o brillo UV',glitter:'Con laminado glitter',holo:'Con laminado holográfico'};
@@ -1479,14 +1488,15 @@ function panelCotizador(){xTabLoad('invoices');const C=qc();const r=qCalc();
  ${Object.entries(C.paper).map(([k,[n,v]])=>`<div><label>${esc(n)} (hoja)</label><input type="number" min="0" data-qcp="${k}" value="${v}"></div>`).join('')}
  ${Object.entries(C.lam).map(([k,[n,v]])=>`<div><label>Lámina ${esc(n.toLowerCase())}</label><input type="number" min="0" data-qcl="${k}" value="${v}"></div>`).join('')}
  <div><label>Corte del laminado mate/brillo (por pedido)</label><input type="number" min="0" data-qck="corte" value="${C.corte}"></div><div><label>Tinta por cara de hoja (aprox.)</label><input type="number" min="0" data-qck="tinta" value="${C.tinta}"></div>
+ <div><label>Envío de materiales desde otra ciudad (% extra sobre papel y láminas)</label><input type="number" min="0" data-qck="envio" value="${C.envio}"></div><div><label>Tu trabajo por hoja (imprimir, laminar, cortar)</label><input type="number" min="0" step="50" data-qck="trabajo" value="${C.trabajo}"></div>
  <div><label>Hojas de repuesto (%)</label><input type="number" min="0" data-qck="waste" value="${C.waste}"></div><div><label>Precio mínimo por pedido</label><input type="number" min="0" step="1000" data-qck="min" value="${C.min}"></div>
- <div><label>Nivel de ganancia</label><select data-qck="level">${[[1,'Normal'],[1.2,'Alta'],[1.4,'Muy alta']].map(([v,n])=>`<option value="${v}" ${+C.level===v?'selected':''}>${n}</option>`).join('')}</select></div></div>
- <button class="btn sm" type="button" id="qcSave" style="margin-top:10px">Guardar mis costos</button></details></div>
+ <div><label>Nivel de ganancia</label><select data-qck="level">${[[0.85,'Baja'],[1,'Normal'],[1.2,'Alta'],[1.4,'Muy alta']].map(([v,n])=>`<option value="${v}" ${+C.level===v?'selected':''}>${n}</option>`).join('')}</select></div></div>
+ <p class="small muted" style="margin:10px 0 0">Todo esto se suma por dentro: la clienta solo ve el precio final, nunca el detalle.</p><button class="btn sm" type="button" id="qcSave" style="margin-top:10px">Guardar mis costos</button></details></div>
  <div class="box" id="qOut">${qOut(r)}</div></div>`}
 function qOut(r){if(!r.per)return '<p class="muted">Escribe una medida que quepa en la hoja.</p>';
- return `<div class="qstat"><div><span>Por hoja</span><b>${r.per}</b></div><div><span>Hojas</span><b>${r.hojas}</b><small>+${r.rep} de repuesto</small></div><div><span>Papel + tinta</span><b>${fmt(Math.round(r.base))}</b></div></div>
+ return `<div class="qstat"><div><span>Por hoja</span><b>${r.per}</b></div><div><span>Hojas</span><b>${r.hojas}</b><small>+${r.rep} de repuesto</small></div><div><span>Papel, tinta y trabajo</span><b>${fmt(Math.round(r.base))}</b></div></div>
  <table class="qtab"><thead><tr><th></th><th>Opción</th><th>Te cuesta</th><th>Cobrar</th><th></th></tr></thead><tbody>${r.opts.map(o=>`<tr><td><input type="checkbox" data-qpick="${o.k}" ${QV.pick[o.k]?'checked':''} aria-label="Incluir en el mensaje"></td><td>${(t=>t[0].toUpperCase()+t.slice(1))(QLN[o.k].replace('Con laminado ',''))}${o.corte?'<br><small class="muted">incluye corte '+fmt(o.corte)+'</small>':''}</td><td>${fmt(o.cost)}<br><small class="muted">${fmt(Math.round(o.cost/Math.max(1,+QV.qty||1)))} c/u</small></td><td><b>${fmt(o.price)}</b><br><small class="muted">${fmt(Math.round(o.price/Math.max(1,+QV.qty||1)))} c/u</small></td><td><button class="btn alt sm" type="button" data-qinv="${o.k}" title="Hacer cotización en PDF">🧾</button></td></tr>`).join('')}</tbody></table>
- <p class="small muted">El precio sugerido ya deja ganancia sobre papel, tinta, laminado y corte, y nunca baja del mínimo. Ajústalo a tu criterio.</p>
+ <p class="small muted">El precio sugerido ya incluye papel, tinta, laminado, corte, envío de materiales, tu trabajo y tu ganancia, y nunca baja del mínimo. Ajústalo a tu criterio.</p>
  <label>Mensaje para la clienta (con las opciones marcadas)</label><textarea id="qMsgT" rows="8">${esc(qMsg(r))}</textarea>
  <div class="acts" style="flex-wrap:wrap"><button class="btn pri" type="button" id="qCopy">Copiar mensaje</button></div>`}
 function qRefresh(){const el=$('#qOut');if(el)el.innerHTML=qOut(qCalc())}
@@ -1743,6 +1753,49 @@ function viewCalc(){const gs=calcGroups();if(!gs.some(g=>g[0]===CALC.g)&&gs[0])C
  <label for="clN" id="clNl">${isVol()?'¿Cuántos volantes repartes al mes?':'¿Cuántos pedidos despachas al mes?'}</label><div class="calcn"><input id="clN" type="range" min="5" max="${isVol()?2000:500}" step="5" value="${CALC.n}"><output id="clNv">${CALC.n}</output></div>
  <label>¿Para cuánto tiempo los quieres?</label><div class="chips">${[[1,'1 mes'],[2,'2 meses'],[3,'3 meses'],[6,'6 meses']].map(([m,l])=>`<button class="chip" type="button" data-calcm="${m}" aria-pressed="${CALC.m===m}">${l}</button>`).join('')}</div>
  <div id="calcDyn">${calcBody()}</div></div></div></section>`}
+function pcotCta(){return `<a class="box calccta" href="#cotizador"><span style="font-size:34px">📐</span><span><b>Cotiza a tu medida</b><br><span class="small muted">Postales, tarjetas o volantes del tamaño que quieras: escoge medida, cantidad y acabado y mira el precio al instante.</span></span><span class="btn alt sm">Cotizar</span></a>`}
+// buscador de inicio
+document.addEventListener('input',e=>{if(e.target.id!=='hqs')return;const v=e.target.value,box=$('#hsRes');if(!box)return;if(!v.trim()){box.hidden=true;box.innerHTML='';return}
+ const r=searchProds(v);box.hidden=false;box.innerHTML=r.length?r.slice(0,5).map(p=>`<a href="#p-${esc(p.id)}"><img src="${esc(pimg(p))}" alt="" loading="lazy"><span><b>${esc(p.name)}</b><small>${esc((CATS.find(c=>c[0]===p.cat)||[])[1]||'')}</small></span></a>`).join('')+(r.length>5?`<a href="#catalogo" data-hsall="1" class="hsall">Ver los ${r.length} resultados →</a>`:'')
+  :`<p>No encontramos “${esc(v)}”. <a href="#cotizador">Cotízalo a tu medida</a> o <a href="#cotizar">pídenos una cotización</a> ✨</p>`});
+document.addEventListener('submit',e=>{if(e.target.id!=='hsF')return;e.preventDefault();QS=$('#hqs').value;location.hash='#catalogo'});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-hsall]')){QS=($('#hqs')||{}).value||''}});
+// cotizador público
+let PQ={name:'',w:8,h:11,qty:30,sheet:'carta',paper:'opalina',sides:1,lsides:1,sel:'none'},PQR=null,PQT=0,PQN=0;
+const PQ_PAP={opalina:'Opalina',foto:'Fotográfico grueso',fotov:'Fotográfico delgado'};
+const PQ_LAM={none:['Sin laminado','Acabado natural'],mate:['Mate o brillo UV','Más resistente y elegante'],glitter:['Glitter','Brilla como escarcha'],holo:['Holográfico','Cambia de color con la luz']};
+function pqParams(){return{w:+PQ.w||0,h:+PQ.h||0,qty:Math.max(0,Math.round(+PQ.qty||0)),sheet:PQ.sheet,paper:PQ.paper,sides:PQ.sides,lsides:PQ.lsides}}
+async function pqFetch(){const n=++PQN;const P=pqParams();let r=null;
+ if(!(P.w>0&&P.h>0&&P.qty>0))r={err:'Escribe la medida y la cantidad.'};else if(P.qty>5000)r={err:'Para más de 5.000 unidades escríbenos y te damos un precio especial.'};
+ else if(LIVE){try{const{data,error}=await sb.rpc('public_quote',{p:P});if(!error&&data)r=data}catch(e){}if(!r)r={err:'No pudimos calcular el precio en este momento. Escríbenos y te cotizamos.'}}
+ else{const x=qCalcP({...P,gap:0,per:''},qc());r={per:x.per,hojas:x.hojas,opts:x.opts.map(o=>({k:o.k,price:o.price}))}}
+ if(r&&!r.err&&!r.per)r={err:'Esa medida es más grande que la hoja. Escríbenos y la cotizamos.'};if(n!==PQN)return;PQR=r;const el=$('#pqOut');if(el)el.innerHTML=pqOut()}
+function pqQueue(){clearTimeout(PQT);const el=$('#pqOut');if(el)el.classList.add('busy');PQT=setTimeout(()=>pqFetch().then(()=>{const o=$('#pqOut');if(o)o.classList.remove('busy')}),350)}
+function pqDesc(k){return `${PQ.w} × ${PQ.h} cm · ${PQ_PAP[PQ.paper]} · impresión ${PQ.sides===2?'a ambas caras':'a 1 cara'} · ${k==='none'?'sin laminado':'laminado '+PQ_LAM[k][0].toLowerCase()+(PQ.lsides===2?' por ambas caras':'')}`}
+function pqOut(){const r=PQR;if(!r)return '<p class="muted">Calculando…</p>';if(r.err)return `<p class="muted">${esc(r.err)}</p><a class="btn alt" href="${esc(waLink(S.wa,'Holi 🩷 quiero cotizar una impresión a mi medida'))}" target="_blank" rel="noopener">Escribir por WhatsApp</a>`;
+ const q=+PQ.qty||1;const opts=(r.opts||[]).filter(o=>o.k!=='holo'||holos().length);if(!opts.some(o=>o.k===PQ.sel))PQ.sel=opts[0]?.k||'none';
+ return `<div class="pqopts" role="radiogroup" aria-label="Acabado">${opts.map(o=>`<button type="button" class="pqopt" role="radio" aria-checked="${PQ.sel===o.k}" data-pqsel="${o.k}"><b>${PQ_LAM[o.k][0]}</b><small>${PQ_LAM[o.k][1]}</small><span class="pqp">${fmt(o.price)}</span><small>${fmt(Math.round(o.price/q))} c/u</small></button>`).join('')}</div>
+ <p class="small muted">Precio de impresión para ${q.toLocaleString('es-CO')} unidades. Si necesitas que te hagamos el diseño, tiene un valor adicional. Te confirmamos todo por WhatsApp antes de imprimir.</p>
+ <div class="acts" style="flex-wrap:wrap;justify-content:flex-start"><button class="btn pri" type="button" id="pqWa">Pedir por WhatsApp</button><button class="btn alt" type="button" id="pqLead">📲 Envíame esta cotización</button></div>`}
+function viewPubCot(){setTimeout(()=>{if(!PQR)pqFetch()},0);if(!admin)trk('cotizador');
+ const num=(k,lab,st)=>`<div><label for="pq_${k}">${lab}</label><input id="pq_${k}" data-pq="${k}" type="number" min="0" step="${st||1}" inputmode="decimal" value="${esc(PQ[k])}"></div>`;
+ return `<section class="band"><div class="wrap"><h1>📐 Cotiza a tu medida</h1><p class="muted">Tarjetas, postales, volantes o lo que necesites: escoge la medida, la cantidad y el acabado, y mira el precio al instante.</p>
+ <div class="invgrid pqgrid"><div class="box"><label for="pq_name">¿Qué necesitas? <span class="muted small">(opcional)</span></label><input id="pq_name" data-pq="name" value="${esc(PQ.name)}" placeholder="Ej.: postales, tarjetas, volantes">
+ <label style="margin-top:12px">Medidas rápidas</label><div class="chips" style="margin:4px 0 6px">${[['Tarjeta 9×5',9,5],['Postal 8×11',8,11],['Postal 15×10',15,10],['Volante 7×13',7,13],['Media carta',14,21.6]].map(([n,w,h])=>`<button class="chip" type="button" data-pqpre="${w}x${h}" aria-pressed="${+PQ.w===w&&+PQ.h===h}">${n}</button>`).join('')}</div>
+ <div class="row2">${num('w','Ancho (cm)',.1)}${num('h','Alto (cm)',.1)}${num('qty','Cantidad')}<div><label for="pq_paper">Papel</label><select id="pq_paper" data-pq="paper">${Object.entries(PQ_PAP).map(([k,n])=>`<option value="${k}" ${PQ.paper===k?'selected':''}>${n}</option>`).join('')}</select></div>
+ <div><label for="pq_sides">Impresión</label><select id="pq_sides" data-pq="sides"><option value="1" ${PQ.sides===1?'selected':''}>A 1 cara</option><option value="2" ${PQ.sides===2?'selected':''}>A ambas caras</option></select></div>
+ <div><label for="pq_lsides">Laminado</label><select id="pq_lsides" data-pq="lsides"><option value="1" ${PQ.lsides===1?'selected':''}>Por 1 cara</option><option value="2" ${PQ.lsides===2?'selected':''}>Por ambas caras</option></select></div></div></div>
+ <div class="box"><h3 style="margin-top:0">Escoge tu acabado</h3><div id="pqOut">${pqOut()}</div></div></div>
+ <div style="margin-top:22px">${calcCta()}</div></div></section>`}
+const pqIn=e=>{const t=e.target;if(!t.dataset||t.dataset.pq==null)return;const k=t.dataset.pq;PQ[k]=['sides','lsides'].includes(k)?+t.value:['w','h','qty'].includes(k)?(t.value===''?'':+t.value):t.value;
+ if(['w','h'].includes(k))document.querySelectorAll('[data-pqpre]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pqpre===PQ.w+'x'+PQ.h));if(k!=='name')pqQueue()};
+document.addEventListener('input',pqIn);document.addEventListener('change',pqIn);
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button');if(!t)return;
+ if(t.dataset.pqpre){const[w,h]=t.dataset.pqpre.split('x').map(Number);PQ.w=w;PQ.h=h;$('#pq_w').value=w;$('#pq_h').value=h;document.querySelectorAll('[data-pqpre]').forEach(b=>b.setAttribute('aria-pressed',b===t));pqQueue()}
+ if(t.dataset.pqsel){PQ.sel=t.dataset.pqsel;document.querySelectorAll('[data-pqsel]').forEach(b=>b.setAttribute('aria-checked',b===t))}
+ if(t.id==='pqWa'||t.id==='pqLead'){const o=(PQR&&PQR.opts||[]).find(x=>x.k===PQ.sel);if(!o)return;const nm=(PQ.name||'').trim()||'Impresión a mi medida';
+  if(t.id==='pqWa'){if(!admin)trk('cotizador_wa');openTab(waLink(S.wa,`Holi 🩷 quiero cotizar ${(+PQ.qty).toLocaleString('es-CO')} ${nm.toLowerCase()} de ${pqDesc(o.k)}. En la página me sale ${fmt(o.price)}. ¿Me ayudas con mi pedido?`))}
+  else leadDlg('boton',[{pid:'',name:nm,desc:pqDesc(o.k),qty:+PQ.qty,price:o.price}])}});
 function calcCta(){return `<a class="box calccta" href="#calculadora"><span style="font-size:34px">🧮</span><span><b>¿Cuántas tarjetas o volantes necesito?</b><br><span class="small muted">Calcula cuántos pedir según tus ventas y cuánto te sale cada uno.</span></span><span class="btn alt sm">Calcular</span></a>`}
 document.addEventListener('input',e=>{if(e.target.id==='clN'){CALC.n=+e.target.value;$('#clNv').textContent=CALC.n;$('#calcOut').innerHTML=calcResult()}});
 /* ---------- Extras: pruebas de diseño, reseñas, cotizaciones, fecha estimada ---------- */
@@ -2752,8 +2805,8 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.
 
 function render(){
  const h=location.hash.slice(1)||'inicio';let view;
- let pOpen=null;if(h.startsWith('p-')&&prod(h.slice(2))&&!prod(h.slice(2)).hidden){pOpen=prod(h.slice(2));cat=pOpen.cat;view='catalogo'}else if(h.startsWith('cat-')&&CATS.some(c=>c[0]===h.slice(4))){cat=h.slice(4);view='catalogo'}else if(h==='catalogo'||h==='productos'){cat='todos';view='catalogo'}else if(h==='crear-cuenta')view='cuenta';else if(h.startsWith('envio'))view='envio';else if(h.startsWith('prueba'))view='prueba';else if(h.startsWith('resena'))view='resena';else if(h==='cotizar')view='cotizar';else if(h==='calculadora')view='calc';else view=['seguimiento','panel','terminos','privacidad','cuenta'].includes(h.split('?')[0])?h.split('?')[0]:'inicio';
- $('#app').innerHTML=view==='calc'?viewCalc():view==='prueba'?viewProof():view==='resena'?viewReview():view==='cotizar'?viewQuote():view==='envio'?viewEnvForm():view==='seguimiento'?viewTrack():view==='panel'?viewPanel():view==='cuenta'?viewAccount():view==='terminos'?viewLegal('terminos'):view==='privacidad'?viewLegal('privacidad'):view==='catalogo'?viewCatalog():viewHome();
+ let pOpen=null;if(h.startsWith('p-')&&prod(h.slice(2))&&!prod(h.slice(2)).hidden){pOpen=prod(h.slice(2));cat=pOpen.cat;view='catalogo'}else if(h.startsWith('cat-')&&CATS.some(c=>c[0]===h.slice(4))){cat=h.slice(4);view='catalogo'}else if(h==='catalogo'||h==='productos'){cat='todos';view='catalogo'}else if(h==='crear-cuenta')view='cuenta';else if(h.startsWith('envio'))view='envio';else if(h.startsWith('prueba'))view='prueba';else if(h.startsWith('resena'))view='resena';else if(h==='cotizar')view='cotizar';else if(h==='calculadora')view='calc';else if(h==='cotizador')view='pcot';else view=['seguimiento','panel','terminos','privacidad','cuenta'].includes(h.split('?')[0])?h.split('?')[0]:'inicio';
+ $('#app').innerHTML=view==='pcot'?viewPubCot():view==='calc'?viewCalc():view==='prueba'?viewProof():view==='resena'?viewReview():view==='cotizar'?viewQuote():view==='envio'?viewEnvForm():view==='seguimiento'?viewTrack():view==='panel'?viewPanel():view==='cuenta'?viewAccount():view==='terminos'?viewLegal('terminos'):view==='privacidad'?viewLegal('privacidad'):view==='catalogo'?viewCatalog():viewHome();
  document.querySelectorAll('#nav > a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+view));
  $('#ddCats').innerHTML=[['todos','Ver todo'],...catsVis()].map(([k,n])=>`<a href="#${k==='todos'?'catalogo':'cat-'+k}"${view==='catalogo'&&cat===k?' aria-current="true"':''}>${n}</a>`).join('');
  $('#navCat').classList.toggle('on',view==='catalogo');$('#helpBtn').hidden=view==='panel';$('#navCuenta').textContent=cust?'Mi cuenta':'Iniciar sesión';$('#navReg').hidden=!!cust||admin;$('#navCuenta').toggleAttribute('aria-current',view==='cuenta'&&(cust||authMode!=='registro'));$('#navReg').toggleAttribute('aria-current',view==='cuenta'&&!cust&&authMode==='registro');$('#navPanel').hidden=!admin;$('#navPanel').toggleAttribute('aria-current',view==='panel');
