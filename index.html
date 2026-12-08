@@ -1757,7 +1757,7 @@ const PYG_URL='https://logisticapyg.com/cliente';const PYG_TRACK='https://logist
 const DSZ=[['pequeno','Pequeño','30×30 cm'],['mediano','Mediano','50×40 cm'],['grande','Grande / especial','80×60 cm']];
 function domiDef(){let d={};try{d=JSON.parse(localStorage.getItem('ip-domi')||'{}')}catch(e){}return Object.assign({track:'',brand:'Impresos y Publicidad Medellín',rem:'María José',tel:'3054435259',from:'Carrera 40A # 47 Sur-28, El Trianón, Envigado',fromNotes:'Apto 201 · Diagonal a la Ferretería Necoclí',pygWa:''},d)}
 
-function domiHist(){try{return JSON.parse(localStorage.getItem('ip-domis')||'[]')}catch(e){return[]}}
+function domiHist(){let h=[];try{h=JSON.parse(localStorage.getItem('ip-domis')||'[]')}catch(e){}if(!Array.isArray(h))h=[];h.forEach((z,i)=>{if(z&&!z.id)z.id='t'+(String(z.at||'').replace(/\D/g,'')||i)});return h.filter(Boolean)}
 function panelDomis(){if(Date.now()-sfLoadedAt>30000){sfLoadedAt=Date.now();setTimeout(sfLoad,0)}const pend=S.orders.filter(o=>o.how==='domicilio'&&!(o.domi&&(o.domi.prog||o.domi.via))&&!['entregado','cancelado'].includes(o.status)).sort(sortO);
  const done=S.orders.filter(o=>o.domi).map(o=>({...o.domi,code:o.code})).concat(domiHist()).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30);
  const zs=Object.fromEntries(DSZ.map(z=>[z[0],z[1]]));
@@ -1825,7 +1825,7 @@ async function sfLoad(){let rows=[];
  if(changed){save();render()}}
 // Envíos nacionales
 const CARRIERS={'Interrapidísimo':'https://www.interrapidisimo.com/','Servientrega':'https://www.servientrega.com/','Coordinadora':'https://coordinadora.com/','Envía':'https://envia.co/','Otra':''};
-function envHist(){try{return JSON.parse(localStorage.getItem('ip-envios')||'[]')}catch(e){return[]}}
+function envHist(){let h=[];try{h=JSON.parse(localStorage.getItem('ip-envios')||'[]')}catch(e){}if(!Array.isArray(h))h=[];h.forEach((z,i)=>{if(z&&!z.id)z.id='t'+(String(z.at||'').replace(/\D/g,'')||i)});return h.filter(Boolean)}
 function envSaveHist(h){try{localStorage.setItem('ip-envios',JSON.stringify(h.slice(0,200)))}catch(e){}}
 let envRef=null;
 function envAll(){return S.orders.filter(o=>o.envio).map(o=>({...o.envio,code:o.code,ref:'o:'+o.code})).concat(envHist().map(e=>({...e,ref:'l:'+e.id}))).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')))}
