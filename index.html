@@ -358,6 +358,9 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .agbox.late{border-color:#f5b5b5}.agbox.today{border-color:#f3d48a}.agrow{cursor:pointer;border-radius:12px}.agrow:hover{background:#fff6fa}
 .qstat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.qstat div{background:var(--soft);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}.qstat span{font-size:12px;color:var(--mut)}.qstat b{font-size:22px;color:var(--c1d)}.qstat small{font-size:11px;color:var(--mut)}
 .qtab{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:8px}.qtab th{text-align:left;font-size:12px;color:var(--mut);font-weight:700;padding:6px}.qtab td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}.qtab td b{color:var(--c1d);font-size:16px}
+#closedBar{background:#fff0f6;border-bottom:1px solid #ffc2da;color:var(--ink);text-align:center;font-size:14px;padding:9px 14px}#closedBar b{color:var(--c1d)}
+.clnote{display:inline-block;background:#fff0f6;border-radius:10px;padding:4px 10px;margin-bottom:4px;font-size:13px}
+.qkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}.qkgrid .box{margin:0}.qktxt{white-space:pre-line;font-size:14px;color:#4a3d44;background:#fff6fa;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -1358,6 +1361,58 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
  if(t.dataset.lf){leadF=t.dataset.lf;render()}
  if(t.dataset.lwa){const z=X.leads.find(q=>q.id===t.dataset.lwa);if(!z)return;const wa=String(z.data.wa||'').replace(/\D/g,'');openTab(waLink(wa.length===10?'57'+wa:wa,leadMsg(z)));if(z.status==='nueva')leadSet(z.id,'contactada')}
  if(t.dataset.lst){leadSet(t.dataset.lst,t.dataset.v);toast(t.dataset.v==='compro'?'¡Qué bien! 💖':t.dataset.v==='descartada'?'Descartada':'Movida a nuevas')}});
+/* ---------- Días sin servicio ---------- */
+const isoOf=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const closedList=()=>(((S.sched||{}).closed)||[]).filter(r=>r&&r.from);
+function isClosed(d){const k=isoOf(d);return closedList().some(r=>k>=r.from&&k<=(r.to||r.from))}
+function nextOpen(){const d=new Date();const hol=new Set([...coHolidays(d.getFullYear()),...coHolidays(d.getFullYear()+1)]);for(let i=0;i<60;i++){d.setDate(d.getDate()+1);if(d.getDay()!==0&&!hol.has(d.toDateString())&&!isClosed(d))return d}return d}
+const lday=d=>d.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'}).replace(',','');
+function rangeTxt(r){const a=new Date(r.from+'T12:00:00'),b=new Date((r.to||r.from)+'T12:00:00');const n=Math.round((b-a)/864e5);if(n<=0)return 'el '+lday(a);if(n===1)return 'el '+lday(a).replace(/ de [a-zé]+$/,'')+' y el '+lday(b);return 'del '+lday(a)+' al '+lday(b)}
+function closedNote(){const now=new Date(),t=isoOf(now);const L=closedList().filter(r=>(r.to||r.from)>=t).sort((a,b)=>a.from.localeCompare(b.from));if(!L.length)return '';const r=L[0];
+ if(r.from<=t){if(r.msg)return esc(r.msg);const to=r.to||r.from;const tm=isoOf(new Date(now.getTime()+864e5));const when=to===t?'Hoy':to===tm?'Hoy y mañana':'Hasta el '+lday(new Date(to+'T12:00:00'));return `${when} no estamos prestando servicio. Puedes hacer tu pedido y entra a producción el <b>${lday(nextOpen())}</b>.`}
+ const days=Math.round((new Date(r.from+'T12:00:00')-new Date(t+'T12:00:00'))/864e5);if(days<=5)return r.msg?esc(r.msg):`Te contamos que ${rangeTxt(r)} no prestaremos servicio.`;return ''}
+function closedTick(){let bar=document.getElementById('closedBar');const txt=(!admin&&curV!=='panel')?closedNote():'';
+ if(!txt){if(bar)bar.remove();return}if(!bar){bar=document.createElement('div');bar.id='closedBar';bar.setAttribute('role','status');const pb=document.getElementById('promoBar');if(pb)pb.after(bar);else document.body.prepend(bar)}
+ if(bar.dataset.k!==txt){bar.dataset.k=txt;bar.innerHTML='🏖️ '+txt}}
+function closedAdmin(){const L=closedList().map((r,i)=>({...r,i})).sort((a,b)=>a.from.localeCompare(b.from));const t=todayISO();
+ return `<div class="box"><h2>🏖️ Días sin servicio</h2><p class="muted small">Marca los días que no vas a trabajar. Las clientas ven un aviso en la página (desde 5 días antes), y la fecha estimada de entrega no cuenta esos días.</p>
+ ${L.length?L.map(r=>`<div class="dline"><div class="dinfo"><b>${esc(rangeTxt(r).replace(/^(el|del) /,''))}</b><span class="small muted">${(r.to||r.from)<t?'Ya pasó':r.from<=t?'🟢 Activo ahora':'Próximo'}${r.msg?' · '+esc(r.msg):''}</span></div><div class="acts"><button class="btn alt sm delbtn" type="button" data-cldel="${r.i}" aria-label="Quitar">🗑</button></div></div>`).join(''):'<p class="small muted">No tienes días sin servicio marcados.</p>'}
+ <div class="row2" style="margin-top:10px"><div><label for="clFrom">Desde</label><input id="clFrom" type="date" value="${t}"></div><div><label for="clTo">Hasta</label><input id="clTo" type="date" value="${t}"></div></div>
+ <label for="clMsg">Mensaje para las clientas (opcional)</label><input id="clMsg" maxlength="160" placeholder="Si lo dejas vacío, la página escribe uno sola">
+ <button class="btn pri sm" type="button" id="clAdd" style="margin-top:10px">Agregar días sin servicio</button></div>`}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button');if(!t||curV!=='panel')return;
+ if(t.id==='clAdd'){const f=$('#clFrom').value,to=$('#clTo').value||f;if(!f){toast('Escoge la fecha');return}if(to<f){toast('La fecha "hasta" no puede ser antes de "desde"');return}
+  S.sched.closed=closedList().filter(r=>(r.to||r.from)>=addDaysISO(todayISO(),-30));S.sched.closed.push({from:f,to,msg:$('#clMsg').value.trim().slice(0,160)});save();toast('Listo, días sin servicio guardados 🏖️');render()}
+ if(t.dataset.cldel!=null){const L=closedList();L.splice(+t.dataset.cldel,1);S.sched.closed=L;save();toast('Quitado');render()}});
+/* ---------- Respuestas rápidas ---------- */
+const QK0=[
+ {id:'pago',t:'💳 Datos de pago',x:'Holi 🩷 para agendar tu pedido se abona el 50% y el resto cuando esté listo. Puedes pagar por Bre-B a la llave {llave} a nombre de {titular}. Cuando pagues, me envías el comprobante por aquí 💖'},
+ {id:'pagina',t:'🛍️ Cómo pedir en la página',x:'Holi 🩷 te cuento que ya puedes hacer tu pedido en nuestra página: {pagina}\nEscoges el producto, la cantidad y el acabado, ves el precio al instante y nos envías la cotización por WhatsApp 💖'},
+ {id:'diseno',t:'🎨 No incluye diseño',x:'Te cuento que el precio no incluye el diseño. Si necesitas que te lo hagamos, tiene un valor adicional de $30.000 💖'},
+ {id:'cerrado',t:'🏖️ Días sin servicio',x:'Te cuento que en estos días no estaremos prestando servicio, así que no cuentan como días hábiles. Tu pedido entraría a producción el {produccion} 💖'},
+ {id:'envio',t:'🚚 Datos para envío nacional',x:'Para enviarte tu pedido por Interrapidísimo necesito estos datos 🩷\n• Nombre completo\n• Cédula\n• Celular\n• Ciudad y departamento\n• Dirección y barrio\n• Un punto de referencia'},
+ {id:'listo',t:'✅ Pedido listo',x:'Holi 🩷 ¡tu pedido ya está listo! Cuéntame si lo recoges o te lo enviamos, y te recuerdo el saldo pendiente para entregártelo 💖'},
+ {id:'gracias',t:'💖 Gracias por tu compra',x:'¡Gracias por confiar en Impresos y Publicidad! 🩷 Nos encantaría ver cómo te quedaron, si subes una foto etiquétanos en Instagram @{instagram} 💖'}];
+const qkRow=()=>X.invoices.find(z=>z.data&&z.data.type==='quick');
+function qkList(){const r=qkRow();if(r&&Array.isArray(r.data.list))return r.data.list;try{const l=JSON.parse(localStorage.getItem('ip-quick')||'null');if(Array.isArray(l))return l}catch(e){}return QK0}
+async function qkSave(list){try{localStorage.setItem('ip-quick',JSON.stringify(list))}catch(e){}const r=qkRow();const ok=r?await xUpdate('invoices',r.id,{data:{type:'quick',list}}):await xInsert('invoices',{data:{type:'quick',list}});if(ok){if(r)r.data={type:'quick',list};else if(ok.id)X.invoices.unshift(ok)}}
+function qkFill(x){const P=S.pay||{};return String(x).replace(/\{llave\}/g,P.key||'(tu llave)').replace(/\{titular\}/g,P.holder||'(titular)').replace(/\{pagina\}/g,SITE.replace(/\/$/,'')).replace(/\{produccion\}/g,lday(nextOpen())).replace(/\{instagram\}/g,S.ig||'')}
+let QKE=null;
+function panelQuick(){xTabLoad('invoices');const L=qkList();
+ return `<div class="box"><h2 style="margin:0">⚡ Respuestas rápidas</h2><p class="muted small" style="margin:4px 0 10px">Tus mensajes de siempre, listos para copiar o mandar con un toque. Puedes editarlos y crear los tuyos.</p>
+ <div class="row2"><div><label for="qkWa">WhatsApp de la clienta (opcional)</label><input id="qkWa" inputmode="tel" placeholder="300 000 0000"></div><div style="display:flex;align-items:flex-end"><button class="btn alt" type="button" id="qkNew">+ Nueva respuesta</button></div></div>
+ <p class="small muted" style="margin:8px 0 0">Palabras que se llenan solas: <b>{llave}</b>, <b>{titular}</b>, <b>{pagina}</b>, <b>{produccion}</b> (próximo día hábil), <b>{instagram}</b>.</p></div>
+ <div class="qkgrid">${L.map((q,i)=>QKE===q.id?`<div class="box qk"><label>Título</label><input id="qkT" value="${esc(q.t)}"><label>Mensaje</label><textarea id="qkX" rows="6">${esc(q.x)}</textarea><div class="acts" style="flex-wrap:wrap"><button class="btn pri sm" type="button" data-qksave="${esc(q.id)}">Guardar</button><button class="btn alt sm" type="button" data-qkcancel="1">Cancelar</button><button class="btn alt sm delbtn" type="button" data-qkdel="${esc(q.id)}">🗑 Eliminar</button></div></div>`
+  :`<div class="box qk"><h3 style="margin:0 0 6px">${esc(q.t)}</h3><p class="qktxt">${esc(qkFill(q.x))}</p><div class="acts" style="flex-wrap:wrap"><button class="btn pri sm" type="button" data-qkcopy="${esc(q.id)}">Copiar</button><button class="btn alt sm" type="button" data-qkwa="${esc(q.id)}">Enviar por WhatsApp</button><button class="btn alt sm" type="button" data-qkedit="${esc(q.id)}">Editar</button></div></div>`).join('')}</div>`}
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('button');if(!t||curV!=='panel'||tab!=='quick')return;const L=qkList().map(q=>({...q}));
+ const find=id=>L.find(q=>q.id===id);
+ if(t.dataset.qkcopy){const v=qkFill(find(t.dataset.qkcopy).x);try{await navigator.clipboard.writeText(v);toast('Copiado 💖')}catch(err){toast('No se pudo copiar')}}
+ if(t.dataset.qkwa){const v=qkFill(find(t.dataset.qkwa).x);const n=($('#qkWa').value||'').replace(/\D/g,'');openTab('https://wa.me/'+(n.length===10?'57'+n:n)+'?text='+encodeURIComponent(v))}
+ if(t.dataset.qkedit){QKE=t.dataset.qkedit;render()}
+ if(t.dataset.qkcancel){QKE=null;render()}
+ if(t.id==='qkNew'){const id='q'+Date.now().toString(36);L.unshift({id,t:'Nueva respuesta',x:'Holi 🩷 '});await qkSave(L);QKE=id;render()}
+ if(t.dataset.qksave){const q=find(t.dataset.qksave);q.t=$('#qkT').value.trim()||'Sin título';q.x=$('#qkX').value;await qkSave(L);QKE=null;toast('Guardada 💖');render()}
+ if(t.dataset.qkdel){if(!confirm('¿Eliminar esta respuesta?'))return;await qkSave(L.filter(q=>q.id!==t.dataset.qkdel));QKE=null;toast('Eliminada');render()}});
 /* ---------- Domicilios y envíos sueltos en la nube ---------- */
 const SHIPK={domi:'ip-domis',envio:'ip-envios'};let shipSnap={domi:{},envio:{}},shipReady=false;
 async function shipLoad(){if(!LIVE||!admin)return;let data;try{const r=await sb.from('ship_log').select('id,kind,data');if(r.error)return;data=r.data||[]}catch(e){return}
@@ -1493,7 +1548,7 @@ const INV_COND0='Se cancela el 50% para agendar el servicio y el restante al con
 let FV={cur:null,dirty:false,meOpen:false};
 const invMeRow=()=>X.invoices.find(z=>z.data&&z.data.type==='me');
 const invMe=()=>({...INV_ME0,...((invMeRow()||{}).data||{}).me});
-const invList=()=>X.invoices.filter(z=>z.data&&z.data.type!=='me'&&z.data.type!=='qcost');
+const invList=()=>X.invoices.filter(z=>z.data&&!['me','qcost','quick'].includes(z.data.type));
 const invTotal=d=>(d.rows||[]).reduce((a,r)=>a+(Math.round(+r.p)||0),0);
 function invNext(kind){const pre=(INV_KINDS.find(k=>k[0]===kind)||INV_KINDS[0])[2];let mx=0;invList().forEach(z=>{const m=String(z.data.num||'').match(new RegExp('^'+pre+'-(\\d+)$'));if(m)mx=Math.max(mx,+m[1])});return pre+'-'+String(mx+1).padStart(4,'0')}
 function invNew(kind){kind=kind||'factura';return {id:null,data:{type:'inv',kind,num:invNext(kind),date:new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),cli:{name:'',nit:'',email:'',tel:''},rows:[{s:'',d:'',t:'',p:''}],abono:'',cond:INV_COND0,order:''}}}
@@ -1645,7 +1700,7 @@ function promoActive(){const p=S.promo||{},e=promoEnd();return !!(p.on&&e&&e>Dat
 function promoLeft(){const e=promoEnd();let t=Math.max(0,Math.floor((e-Date.now())/1000));const d=Math.floor(t/86400);t%=86400;const h=Math.floor(t/3600);t%=3600;const m=Math.floor(t/60),sg=t%60;
  return `<span class="pcd"><b>${d}</b><small>${d===1?'día':'días'}</small></span><span class="pcd"><b>${String(h).padStart(2,'0')}</b><small>h</small></span><span class="pcd"><b>${String(m).padStart(2,'0')}</b><small>min</small></span><span class="pcd"><b>${String(sg).padStart(2,'0')}</b><small>s</small></span>`}
 function promoText(){const e=promoEnd();const f=e?e.toLocaleDateString('es-CO',{day:'numeric',month:'long'}):'';return esc((S.promo.text||'').replace('{fecha}',f))}
-function promoTick(){let bar=document.getElementById('promoBar');const show=promoActive()&&!admin&&curV!=='panel'&&!sessionStorage.getItem('ip-promo-x');
+function promoTick(){closedTick();let bar=document.getElementById('promoBar');const show=promoActive()&&!admin&&curV!=='panel'&&!sessionStorage.getItem('ip-promo-x');
  if(!show){if(bar)bar.remove();return}
  if(!bar){bar=document.createElement('div');bar.id='promoBar';bar.setAttribute('role','region');bar.setAttribute('aria-label','Promoción de temporada');document.body.prepend(bar)}
  const key=S.promo.text+'|'+S.promo.until;if(bar.dataset.k!==key){bar.dataset.k=key;bar.innerHTML=`<a href="#catalogo" class="pbtxt">${promoText()}</a><span class="pbtime" aria-live="off"></span><a href="#catalogo" class="pbgo">Pedir ahora</a><button type="button" class="pbx" aria-label="Cerrar aviso">×</button>`}
@@ -1825,8 +1880,9 @@ function coHolidays(y){const f=(m,d)=>new Date(y,m-1,d),mon=dt=>{const x=new Dat
  return [f(1,1),mon(f(1,6)),mon(f(3,19)),add(-3),add(-2),f(5,1),mon(add(39)),mon(add(60)),mon(add(68)),mon(f(6,29)),f(7,20),f(8,7),mon(f(8,15)),mon(f(10,12)),mon(f(11,1)),mon(f(11,11)),f(12,8),f(12,25)].map(x=>x.toDateString())}
 function etaDate(agil){const P=S.prod||{days:3,cap:8};let n=Math.max(1,+P.days||3)+Math.floor((PLOAD||0)/Math.max(1,+P.cap||8));if(agil)n=Math.max(1,Math.ceil(n/2));
  const d=new Date();const hol=new Set([...coHolidays(d.getFullYear()),...coHolidays(d.getFullYear()+1)]);
- while(n>0){d.setDate(d.getDate()+1);if(d.getDay()!==0&&!hol.has(d.toDateString()))n--}return d}
-function etaTxt(agil,how){const d=etaDate(agil);const t=d.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'}).replace(',','');return `📅 Tu pedido estaría listo aprox. el <b>${t}</b>${how==='nacional'?' (más el tiempo de la transportadora)':''}.`}
+ while(n>0){d.setDate(d.getDate()+1);if(d.getDay()!==0&&!hol.has(d.toDateString())&&!isClosed(d))n--}return d}
+function etaTxt(agil,how){const cn=closedNote();if(cn)return `<span class="clnote">🏖️ ${cn}</span><br>`+etaTxt0(agil,how)}
+function etaTxt0(agil,how){const d=etaDate(agil);const t=d.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'}).replace(',','');return `📅 Tu pedido estaría listo aprox. el <b>${t}</b>${how==='nacional'?' (más el tiempo de la transportadora)':''}.`}
 async function loadLoad(){const n=await xRpc('public_load',{});if(Number.isFinite(n))PLOAD=n;if($('#etaLine'))updFee()}
 
 document.addEventListener('change',async e=>{const t=e.target;
@@ -2204,8 +2260,8 @@ function viewPanel(){
  if(!admin)return `<section class="band"><form class="gate" id="gate"><img src="${LOGO}" alt="" width="96" height="96" style="border-radius:50%"><h1>Panel interno</h1><p class="muted">Solo para ti.</p>${LIVE?`<input id="gem" type="email" placeholder="Tu correo" autocomplete="username" required style="margin-bottom:10px">`:''}<input id="pin" type="password" placeholder="${LIVE?'Contraseña':'Clave'}" autocomplete="current-password"><button class="btn pri" style="width:100%;margin-top:12px">Entrar</button>${LIVE?'<button class="btn alt sm" type="button" id="gforgot" style="margin-top:10px">Olvidé mi contraseña</button>':''}${LIVE?'':'<p class="muted small">Clave de prueba: 1234 (cámbiala en Ajustes).</p>'}</form></section>`;
  const toBuy=S.mats.filter(m=>m.stock!=null&&matStats(m).state!=='bien').length;
  const nSup=(S.support||[]).filter(x=>!x.done).length;
- const T=[['pedidos','Pedidos',S.orders.filter(toConfirm).length],['comandas','📋 Comandas',0],['agenda','📅 Agenda',agendaCount()],['cotizador','🧮 Cotizador',0],['leads','💗 Interesadas',X.leads.filter(z=>z.status==='nueva').length],['cotiz','💬 Cotizaciones',X.quotes.filter(z=>z.status==='nueva').length],['resenas','⭐ Reseñas',X.reviews.filter(z=>z.status==='nueva').length],['domis','📦 Domicilios',S.orders.filter(o=>o.how==='domicilio'&&!(o.domi&&(o.domi.prog||o.domi.via))&&!['entregado','cancelado'].includes(o.status)).length],['envios','🚚 Envíos nacionales',S.orders.filter(o=>o.how==='nacional'&&!(o.envio&&o.envio.guia)&&!['entregado','cancelado'].includes(o.status)).length],['soporte','Soporte',nSup],['clientas','Clientas',0],['visitas','Visitas',0],['fact','🧾 Facturas',0],['ventas','Ventas',0],['material','Inventario',toBuy],['productos','Productos y precios',0],['horario','Entregas',0],['pagina','Página',0],['ajustes','Ajustes',0]];
- const body={visitas:panelVisits,soporte:panelSupport,clientas:panelClients,ventas:panelSales,pedidos:()=>{panelOrdersX();return panelOrders()},domis:panelDomis,leads:panelLeads,comandas:panelComandas,agenda:panelAgenda,cotizador:panelCotizador,fact:panelFact,cotiz:panelQuotes,resenas:panelReviews,envios:panelEnvios,material:panelMat,productos:panelProducts,horario:panelSched,ajustes:panelSettings,pagina:panelPage}[tab]();
+ const T=[['pedidos','Pedidos',S.orders.filter(toConfirm).length],['comandas','📋 Comandas',0],['agenda','📅 Agenda',agendaCount()],['cotizador','🧮 Cotizador',0],['quick','⚡ Respuestas',0],['leads','💗 Interesadas',X.leads.filter(z=>z.status==='nueva').length],['cotiz','💬 Cotizaciones',X.quotes.filter(z=>z.status==='nueva').length],['resenas','⭐ Reseñas',X.reviews.filter(z=>z.status==='nueva').length],['domis','📦 Domicilios',S.orders.filter(o=>o.how==='domicilio'&&!(o.domi&&(o.domi.prog||o.domi.via))&&!['entregado','cancelado'].includes(o.status)).length],['envios','🚚 Envíos nacionales',S.orders.filter(o=>o.how==='nacional'&&!(o.envio&&o.envio.guia)&&!['entregado','cancelado'].includes(o.status)).length],['soporte','Soporte',nSup],['clientas','Clientas',0],['visitas','Visitas',0],['fact','🧾 Facturas',0],['ventas','Ventas',0],['material','Inventario',toBuy],['productos','Productos y precios',0],['horario','Entregas',0],['pagina','Página',0],['ajustes','Ajustes',0]];
+ const body={visitas:panelVisits,soporte:panelSupport,clientas:panelClients,ventas:panelSales,pedidos:()=>{panelOrdersX();return panelOrders()},domis:panelDomis,leads:panelLeads,comandas:panelComandas,agenda:panelAgenda,cotizador:panelCotizador,quick:panelQuick,fact:panelFact,cotiz:panelQuotes,resenas:panelReviews,envios:panelEnvios,material:panelMat,productos:panelProducts,horario:panelSched,ajustes:panelSettings,pagina:panelPage}[tab]();
  const nYa=S.mats.filter(m=>m.stock!=null&&matStats(m).state==='ya').length;
  const nRec=S.orders.filter(toConfirm).length,nList=S.orders.filter(o=>o.status==='listo').length;
  const hoy=new Intl.DateTimeFormat('es-CO',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
@@ -2526,7 +2582,7 @@ function panelProducts(){
    <p class="small muted">${p.track===false?'Este producto no descuenta inventario.':'Gasta por hoja: '+esc(v.lams.map(l=>l==='holo'?'Holográfico (el diseño que escoja el cliente)':mat(l)?.name).concat(p.paperChoice?['Opalina 200 g o fotográfico 280 g (el que escoja)']:v.paper&&mat(v.paper)?[mat(v.paper).name]:[]).join(' + ')+(p.backs?' + el reverso que escoja':'')||'sin control de material')}</p>`).join('')}</details>`).join('')}`;
 }
 function panelSched(){
- return `<div class="box"><h2>Tarifas de domicilio · Medellín y alrededores</h2><p class="muted small">El cliente escoge su municipio y el valor se suma a su cotización. Si dejas un valor vacío, le sale "por confirmar".</p>
+ return `${closedAdmin()}<div class="box"><h2>Tarifas de domicilio · Medellín y alrededores</h2><p class="muted small">El cliente escoge su municipio y el valor se suma a su cotización. Si dejas un valor vacío, le sale "por confirmar".</p>
  ${S.sched.zones.map((z,i)=>`<div class="line"><input value="${esc(z.name)}" data-zn="${i}" aria-label="Municipio o zona" style="max-width:260px"><span class="qtyrow"><input type="number" min="0" step="500" value="${z.price??''}" placeholder="Valor" data-zp="${i}" aria-label="Valor del domicilio"><button class="btn alt sm" type="button" data-zd="${i}" aria-label="Quitar">Quitar</button></span></div>`).join('')}
  <button class="btn alt sm" type="button" id="addZone" style="margin-top:12px">Agregar municipio o zona</button>
  <div class="freeset"><label for="freeFrom">🎁 Domicilio gratis desde (valor de los productos)</label><input id="freeFrom" type="number" min="0" step="1000" value="${S.sched.freeFrom||''}" placeholder="Ej.: 150000" style="max-width:200px"><p class="small muted" style="margin:6px 0 0">Si los productos del pedido llegan a este valor, el domicilio en Medellín y alrededores le sale gratis, y en el carrito la clienta ve cuánto le falta. Déjalo vacío para no ofrecerlo. No aplica a envíos nacionales.</p></div></div>
