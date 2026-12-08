@@ -353,6 +353,11 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .cmd-t .due{background:var(--soft);border-radius:10px;padding:4px 8px}.cmd-t .due b{color:var(--c1d);font-size:16px}.cmd-t .ok b{color:#1f7a42}
 .cmd-sum{display:flex;gap:10px;flex-wrap:wrap}.cmd-sum span{background:var(--soft);border-radius:99px;padding:6px 12px;font-size:13px}.cmd-sum b{color:var(--c1d)}
 .delbtn{color:#b42318!important}.delbtn:hover{background:#fde8e8!important}
+.duebox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 12px}.duebox label{margin:0;font-weight:700}.duebox input{max-width:180px;margin:0}
+.duetag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:3px 9px;background:var(--soft);color:var(--c1d);white-space:nowrap}.duetag.late{background:#fde2e2;color:#b42318}.duetag.today{background:#fff3d6;color:#8a5a00}
+.agbox.late{border-color:#f5b5b5}.agbox.today{border-color:#f3d48a}.agrow{cursor:pointer;border-radius:12px}.agrow:hover{background:#fff6fa}
+.qstat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.qstat div{background:var(--soft);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}.qstat span{font-size:12px;color:var(--mut)}.qstat b{font-size:22px;color:var(--c1d)}.qstat small{font-size:11px;color:var(--mut)}
+.qtab{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:8px}.qtab th{text-align:left;font-size:12px;color:var(--mut);font-weight:700;padding:6px}.qtab td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}.qtab td b{color:var(--c1d);font-size:16px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -1353,19 +1358,109 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
  if(t.dataset.lf){leadF=t.dataset.lf;render()}
  if(t.dataset.lwa){const z=X.leads.find(q=>q.id===t.dataset.lwa);if(!z)return;const wa=String(z.data.wa||'').replace(/\D/g,'');openTab(waLink(wa.length===10?'57'+wa:wa,leadMsg(z)));if(z.status==='nueva')leadSet(z.id,'contactada')}
  if(t.dataset.lst){leadSet(t.dataset.lst,t.dataset.v);toast(t.dataset.v==='compro'?'¡Qué bien! 💖':t.dataset.v==='descartada'?'Descartada':'Movida a nuevas')}});
+/* ---------- Domicilios y envíos sueltos en la nube ---------- */
+const SHIPK={domi:'ip-domis',envio:'ip-envios'};let shipSnap={domi:{},envio:{}},shipReady=false;
+async function shipLoad(){if(!LIVE||!admin)return;let data;try{const r=await sb.from('ship_log').select('id,kind,data');if(r.error)return;data=r.data||[]}catch(e){return}
+ let mig=false;try{mig=!!localStorage.getItem('ip-ship-mig')}catch(e){}let changed=false;
+ for(const kind of ['domi','envio']){const cloud=data.filter(r=>r.kind===kind).map(r=>r.data).filter(Boolean);const ids=new Set(cloud.map(z=>z.id));
+  const local=kind==='domi'?domiHist():envHist();const add=mig?[]:local.filter(z=>z&&z.id&&!ids.has(z.id));
+  if(add.length){const{error}=await sb.from('ship_log').upsert(add.map(z=>({id:z.id,kind,data:z,updated_at:new Date().toISOString()})));if(!error)cloud.push(...add)}
+  cloud.sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
+  const nj=JSON.stringify(cloud);let oj='';try{oj=localStorage.getItem(SHIPK[kind])||''}catch(e){}if(nj!==oj){try{localStorage.setItem(SHIPK[kind],nj)}catch(e){}changed=true}
+  shipSnap[kind]=Object.fromEntries(cloud.map(z=>[z.id,JSON.stringify(z)]))}
+ try{localStorage.setItem('ip-ship-mig','1')}catch(e){}shipReady=true;if(changed&&curV==='panel'&&['domis','envios'].includes(tab))render()}
+async function shipPush(kind,h){if(!LIVE||!admin||!shipReady)return;const now=Object.fromEntries(h.filter(z=>z&&z.id).map(z=>[z.id,z]));const snap=shipSnap[kind];
+ const up=Object.values(now).filter(z=>JSON.stringify(z)!==snap[z.id]);const del=Object.keys(snap).filter(id=>!now[id]);
+ try{if(up.length){const{error}=await sb.from('ship_log').upsert(up.map(z=>({id:z.id,kind,data:z,updated_at:new Date().toISOString()})));if(!error)up.forEach(z=>snap[z.id]=JSON.stringify(z))}
+  if(del.length){const{error}=await sb.from('ship_log').delete().in('id',del);if(!error)del.forEach(id=>delete snap[id])}}catch(e){}}
+/* ---------- Agenda de entregas ---------- */
+const todayISO=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const addDaysISO=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+const dueFmt=d=>new Date(d+'T12:00:00').toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,'').replace(',','');
+const isOpen=o=>!['entregado','cancelado'].includes(o.status);
+function dueTag(o){if(!o.dueDate)return'';const t=todayISO();const cls=!isOpen(o)?'':o.dueDate<t?'late':o.dueDate===t?'today':'';return `<span class="duetag ${cls}">📅 ${o.dueDate<t&&isOpen(o)?'Atrasado · ':o.dueDate===t&&isOpen(o)?'Hoy · ':''}${esc(dueFmt(o.dueDate))}</span>`}
+function agendaCount(){const t=todayISO();return S.orders.filter(o=>isOpen(o)&&o.dueDate&&o.dueDate<=t).length}
+function panelAgenda(){const t=todayISO(),m=addDaysISO(t,1);const A=S.orders.filter(isOpen);const withD=A.filter(o=>o.dueDate).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
+ const row=o=>{const sd=Math.max(0,(+o.total||0)-paidOf(o));return `<div class="dline agrow" data-cmd="${esc(o.code)}" role="button" tabindex="0"><div class="dinfo"><b>${esc(o.code)} · ${esc(o.name||'')}</b><span class="small">${(o.items||[]).map(i=>`${(+i.qtyFinal||0).toLocaleString('es-CO')} ${esc(i.name)}`).join(' · ')}</span><span class="small muted">${esc(stName(o))} · ${o.how==='domicilio'?'🛵 Domicilio':o.how==='nacional'?'🚚 Nacional':'🏠 Recoge'}${sd?' · <b class="due">Resta '+fmt(sd)+'</b>':' · ✅ Pagado'}</span></div><div class="acts">${dueTag(o)}</div></div>`};
+ const grp=(title,L,cls)=>L.length?`<div class="box agbox ${cls||''}"><h3 style="margin-top:0">${title} <span class="pill">${L.length}</span></h3>${L.map(row).join('')}</div>`:'';
+ const late=withD.filter(o=>o.dueDate<t),hoy=withD.filter(o=>o.dueDate===t),man=withD.filter(o=>o.dueDate===m),fut=withD.filter(o=>o.dueDate>m);
+ const days={};fut.forEach(o=>(days[o.dueDate]=days[o.dueDate]||[]).push(o));const none=A.filter(o=>!o.dueDate).sort(sortO);
+ return `<div class="box"><h2 style="margin:0">📅 Agenda de entregas</h2><p class="muted small" style="margin:4px 0 0">Ponle a cada pedido la fecha que le prometiste a la clienta (dentro del pedido o aquí abajo) y aquí ves qué entregas cada día. Toca un pedido para abrirlo.</p></div>
+ ${grp('🔴 Atrasados',late,'late')}${grp('⭐ Para hoy · '+esc(dueFmt(t)),hoy,'today')}${grp('Mañana · '+esc(dueFmt(m)),man)}
+ ${Object.keys(days).sort().map(d=>grp(esc(dueFmt(d)),days[d])).join('')}
+ ${!withD.length?'<div class="box"><p class="muted" style="margin:0">Todavía no tienes pedidos con fecha de entrega 🩷</p></div>':''}
+ ${none.length?`<div class="box"><h3 style="margin-top:0">Sin fecha de entrega <span class="pill">${none.length}</span></h3>${none.map(o=>`<div class="dline"><div class="dinfo"><b>${esc(o.code)} · ${esc(o.name||'')}</b><span class="small muted">${esc(stName(o))} · pedido ${esc(ago(o.date))}</span></div><div class="acts"><input type="date" data-due="${esc(o.code)}" aria-label="Fecha de entrega de ${esc(o.code)}" style="max-width:170px"></div></div>`).join('')}</div>`:''}`}
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.due==null)return;const o=S.orders.find(x=>x.code===t.dataset.due);if(!o)return;o.dueDate=t.value||'';if(!o.dueDate)delete o.dueDate;save();toast(o.dueDate?'Entrega: '+dueFmt(o.dueDate)+' 📅':'Fecha quitada');
+ if(t.id==='oDue'){const b=t.parentElement.querySelector('.duetag,.small');if(b)b.outerHTML=o.dueDate?dueTag(o):'<span class="small muted">Ponla para verla en la Agenda</span>'}if(curV==='panel')render()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('agrow'))orderDlg(e.target.dataset.cmd)});
+/* ---------- Cotizador ---------- */
+const QC0={paper:{opalina:['Opalina',340],foto:['Fotográfico grueso 280 g',950],fotov:['Fotográfico volantes',800]},lam:{mate:['Mate o brillo UV',1000],glitter:['Glitter',1875],holo:['Holográfico',1875]},corte:5000,tinta:500,waste:5,min:60000,level:1};
+let QV={name:'Postales',w:8,h:11,qty:30,sheet:'carta',paper:'opalina',sides:1,lsides:1,gap:0,per:'',pick:{none:true,mate:true,glitter:true,holo:false}};
+const qcRow=()=>X.invoices.find(z=>z.data&&z.data.type==='qcost');
+function qc(){let l={};try{l=JSON.parse(localStorage.getItem('ip-qcost')||'{}')}catch(e){}const c=((qcRow()||{}).data||{}).qc||l;const r=JSON.parse(JSON.stringify(QC0));
+ if(c.paper)Object.keys(r.paper).forEach(k=>{if(c.paper[k]!=null)r.paper[k][1]=+c.paper[k]});if(c.lam)Object.keys(r.lam).forEach(k=>{if(c.lam[k]!=null)r.lam[k][1]=+c.lam[k]});['corte','tinta','waste','min','level'].forEach(k=>{if(c[k]!=null&&c[k]!=='')r[k]=+c[k]});return r}
+function fitN(W,H,w,h){if(!(w>0&&h>0))return 0;const best=(W,H,a,b)=>{let m=0;const ra=Math.floor(H/b);for(let r=0;r<=ra;r++){const n1=r*Math.floor(W/a);const rem=H-r*b;const n2=Math.floor(W/b)*Math.floor(rem/a);m=Math.max(m,n1+n2)}return m};return Math.max(best(W,H,w,h),best(W,H,h,w))}
+function qCalc(){const C=qc();const sh=QV.sheet==='a4'?[21,29.7]:[21.6,27.9];const g=+QV.gap||0;const per=+QV.per>0?+QV.per:fitN(sh[0]-1+g,sh[1]-1+g,(+QV.w||0)+g,(+QV.h||0)+g);
+ const qty=Math.max(0,Math.round(+QV.qty||0));const hojas=per?Math.ceil(qty/per):0;const rep=hojas?Math.ceil(hojas*(C.waste/100)):0;const H=hojas+rep;
+ const base=H*C.paper[QV.paper][1]+H*QV.sides*C.tinta;
+ const opt=(k)=>{let cost=base,lam=0,corte=0;if(k!=='none'){lam=H*QV.lsides*C.lam[k][1];corte=k==='mate'?C.corte:0}cost+=lam+corte;
+  const f=(cost<30000?4:cost<60000?2.6:cost<150000?2:1.5)*(C.level||1);let price=Math.max(C.min,cost*f);price=Math.ceil(price/5000)*5000;return{k,cost:Math.round(cost),lam,corte,price}};
+ return{C,per,hojas,rep,H,base,opts:['none','mate','glitter','holo'].map(opt)}}
+const QLN={none:'Sin laminado',mate:'Con laminado mate o brillo UV',glitter:'Con laminado glitter',holo:'Con laminado holográfico'};
+function qMsg(r){const C=r.C;const pap=C.paper[QV.paper][0].replace(/ 280 g| volantes/,'').toLowerCase();const L=r.opts.filter(o=>QV.pick[o.k]);
+ return `Holi 🩷 te comparto los precios de ${(+QV.qty||0).toLocaleString('es-CO')} ${QV.name||'piezas'} de ${QV.w} × ${QV.h} cm en papel ${pap}, impresión a ${QV.sides===2?'ambas caras':'1 cara'}:\n\n`+L.map(o=>`• ${QLN[o.k]}${o.k!=='none'&&QV.lsides===2?' (por ambas caras)':''}: ${fmt(o.price)}`).join('\n')+`\n\nSe abona el 50% para agendar y el resto cuando esté listo 💖`}
+function panelCotizador(){xTabLoad('invoices');const C=qc();const r=qCalc();
+ const num=(id,v,lab,st)=>`<div><label for="${id}">${lab}</label><input id="${id}" data-qv="${id.slice(2)}" type="number" min="0" step="${st||1}" inputmode="decimal" value="${esc(v)}"></div>`;
+ return `<div class="invgrid"><div class="box"><h2 style="margin-top:0">🧮 Cotizador</h2><p class="muted small" style="margin-top:-6px">Calcula cuántas hojas necesitas, cuánto te cuesta y cuánto cobrar.</p>
+ <label for="q_name">¿Qué es?</label><input id="q_name" data-qv="name" value="${esc(QV.name)}" placeholder="Ej.: Postales, tarjetas, volantes">
+ <div class="row2">${num('q_w',QV.w,'Ancho (cm)',.1)}${num('q_h',QV.h,'Alto (cm)',.1)}${num('q_qty',QV.qty,'Cantidad')}<div><label for="q_sheet">Hoja</label><select id="q_sheet" data-qv="sheet"><option value="carta" ${QV.sheet==='carta'?'selected':''}>Carta</option><option value="a4" ${QV.sheet==='a4'?'selected':''}>A4</option></select></div></div>
+ <div class="chips" style="margin:8px 0">${[['Tarjeta 9×5',9,5],['Postal 8×11',8,11],['15×10',15,10],['Volante 7×13',7,13],['Media carta',14,21.6]].map(([n,w,h])=>`<button class="chip" type="button" data-qpre="${w}x${h}">${n}</button>`).join('')}</div>
+ <div class="row2"><div><label for="q_paper">Papel</label><select id="q_paper" data-qv="paper">${Object.entries(C.paper).map(([k,[n,v]])=>`<option value="${k}" ${QV.paper===k?'selected':''}>${esc(n)} · ${fmt(v)}/hoja</option>`).join('')}</select></div>
+ <div><label for="q_sides">Impresión</label><select id="q_sides" data-qv="sides"><option value="1" ${QV.sides===1?'selected':''}>1 cara</option><option value="2" ${QV.sides===2?'selected':''}>Ambas caras</option></select></div>
+ <div><label for="q_lsides">Laminado</label><select id="q_lsides" data-qv="lsides"><option value="1" ${QV.lsides===1?'selected':''}>1 cara</option><option value="2" ${QV.lsides===2?'selected':''}>Ambas caras</option></select></div>
+ ${num('q_per',QV.per,'Piezas por hoja (opcional)')}</div>
+ <p class="small muted">Si dejas "piezas por hoja" vacío, lo calcula solo con márgenes de 0,5 cm.</p>
+ <details class="box" style="margin:12px 0 0"><summary><b>⚙️ Mis costos</b> <span class="small muted">(cámbialos cuando suban los precios)</span></summary><div class="row2" style="margin-top:10px">
+ ${Object.entries(C.paper).map(([k,[n,v]])=>`<div><label>${esc(n)} (hoja)</label><input type="number" min="0" data-qcp="${k}" value="${v}"></div>`).join('')}
+ ${Object.entries(C.lam).map(([k,[n,v]])=>`<div><label>Lámina ${esc(n.toLowerCase())}</label><input type="number" min="0" data-qcl="${k}" value="${v}"></div>`).join('')}
+ <div><label>Corte del laminado mate/brillo (por pedido)</label><input type="number" min="0" data-qck="corte" value="${C.corte}"></div><div><label>Tinta por cara de hoja (aprox.)</label><input type="number" min="0" data-qck="tinta" value="${C.tinta}"></div>
+ <div><label>Hojas de repuesto (%)</label><input type="number" min="0" data-qck="waste" value="${C.waste}"></div><div><label>Precio mínimo por pedido</label><input type="number" min="0" step="1000" data-qck="min" value="${C.min}"></div>
+ <div><label>Nivel de ganancia</label><select data-qck="level">${[[1,'Normal'],[1.2,'Alta'],[1.4,'Muy alta']].map(([v,n])=>`<option value="${v}" ${+C.level===v?'selected':''}>${n}</option>`).join('')}</select></div></div>
+ <button class="btn sm" type="button" id="qcSave" style="margin-top:10px">Guardar mis costos</button></details></div>
+ <div class="box" id="qOut">${qOut(r)}</div></div>`}
+function qOut(r){if(!r.per)return '<p class="muted">Escribe una medida que quepa en la hoja.</p>';
+ return `<div class="qstat"><div><span>Por hoja</span><b>${r.per}</b></div><div><span>Hojas</span><b>${r.hojas}</b><small>+${r.rep} de repuesto</small></div><div><span>Papel + tinta</span><b>${fmt(Math.round(r.base))}</b></div></div>
+ <table class="qtab"><thead><tr><th></th><th>Opción</th><th>Te cuesta</th><th>Cobrar</th><th></th></tr></thead><tbody>${r.opts.map(o=>`<tr><td><input type="checkbox" data-qpick="${o.k}" ${QV.pick[o.k]?'checked':''} aria-label="Incluir en el mensaje"></td><td>${(t=>t[0].toUpperCase()+t.slice(1))(QLN[o.k].replace('Con laminado ',''))}${o.corte?'<br><small class="muted">incluye corte '+fmt(o.corte)+'</small>':''}</td><td>${fmt(o.cost)}<br><small class="muted">${fmt(Math.round(o.cost/Math.max(1,+QV.qty||1)))} c/u</small></td><td><b>${fmt(o.price)}</b><br><small class="muted">${fmt(Math.round(o.price/Math.max(1,+QV.qty||1)))} c/u</small></td><td><button class="btn alt sm" type="button" data-qinv="${o.k}" title="Hacer cotización en PDF">🧾</button></td></tr>`).join('')}</tbody></table>
+ <p class="small muted">El precio sugerido ya deja ganancia sobre papel, tinta, laminado y corte, y nunca baja del mínimo. Ajústalo a tu criterio.</p>
+ <label>Mensaje para la clienta (con las opciones marcadas)</label><textarea id="qMsgT" rows="8">${esc(qMsg(r))}</textarea>
+ <div class="acts" style="flex-wrap:wrap"><button class="btn pri" type="button" id="qCopy">Copiar mensaje</button></div>`}
+function qRefresh(){const el=$('#qOut');if(el)el.innerHTML=qOut(qCalc())}
+const qInput=e=>{const t=e.target;if(curV!=='panel'||tab!=='cotizador')return;
+ if(t.dataset.qv){const k=t.dataset.qv;QV[k]=['sides','lsides'].includes(k)?+t.value:['w','h','qty','gap'].includes(k)?(t.value===''?'':+t.value):t.value;qRefresh()}
+ else if(t.dataset.qpick){QV.pick[t.dataset.qpick]=t.checked;const m=$('#qMsgT');if(m)m.value=qMsg(qCalc())}};
+document.addEventListener('input',qInput);document.addEventListener('change',qInput);
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('button');if(!t||curV!=='panel'||tab!=='cotizador')return;
+ if(t.dataset.qpre){const[w,h]=t.dataset.qpre.split('x').map(Number);QV.w=w;QV.h=h;QV.per='';render()}
+ if(t.id==='qCopy'){const v=$('#qMsgT').value;try{await navigator.clipboard.writeText(v);toast('Mensaje copiado 💖')}catch(err){$('#qMsgT').select();toast('Selecciona y copia el mensaje')}}
+ if(t.dataset.qinv){const r=qCalc();const o=r.opts.find(x=>x.k===t.dataset.qinv);const C=r.C;const v=invNew('cotizacion');
+  v.data.rows=[{s:QV.name||'Impresión',d:`${(+QV.qty||0).toLocaleString('es-CO')} unidades · ${QV.w} × ${QV.h} cm · ${C.paper[QV.paper][0]} · ${QV.sides===2?'ambas caras':'1 cara'} · ${QLN[o.k].replace('Con laminado ','laminado ')}${o.k!=='none'&&QV.lsides===2?' (ambas caras)':''}`,t:'',p:o.price}];
+  FV.cur=v;FV.dirty=true;tab='fact';render();scrollTo(0,0);setTimeout(invRedraw,60)}
+ if(t.id==='qcSave'){const c={paper:{},lam:{}};document.querySelectorAll('[data-qcp]').forEach(i=>c.paper[i.dataset.qcp]=+i.value||0);document.querySelectorAll('[data-qcl]').forEach(i=>c.lam[i.dataset.qcl]=+i.value||0);document.querySelectorAll('[data-qck]').forEach(i=>c[i.dataset.qck]=+i.value||0);
+  try{localStorage.setItem('ip-qcost',JSON.stringify(c))}catch(err){}const row=qcRow();let ok=row?await xUpdate('invoices',row.id,{data:{type:'qcost',qc:c}}):await xInsert('invoices',{data:{type:'qcost',qc:c}});
+  if(ok){if(row)row.data={type:'qcost',qc:c};else if(ok.id)X.invoices.unshift(ok)}toast('Costos guardados 💖');render()}});
 /* ---------- Comandas ---------- */
 let CMF='activas',CMQ='';
 function panelComandas(){const act=o=>!['entregado','cancelado'].includes(o.status);const saldo=o=>Math.max(0,(+o.total||0)-paidOf(o));
  const F={activas:['Activas',o=>act(o)],saldo:['Con saldo',o=>act(o)&&saldo(o)>0],listas:['Listas',o=>o.status==='listo'],entregadas:['Entregadas',o=>o.status==='entregado'&&Date.now()-new Date(o.date)<45*864e5]};
  const q=CMQ.trim().toLowerCase();let L=S.orders.filter(F[CMF][1]).filter(o=>!q||[o.code,o.name,o.wa].some(x=>String(x||'').toLowerCase().includes(q)));
- L=L.slice().sort((a,b)=>CMF==='entregadas'?new Date(b.date)-new Date(a.date):new Date(a.date)-new Date(b.date));
+ L=L.slice().sort((a,b)=>CMF==='entregadas'?new Date(b.date)-new Date(a.date):((a.dueDate||'9999')<(b.dueDate||'9999')?-1:(a.dueDate||'9999')>(b.dueDate||'9999')?1:new Date(a.date)-new Date(b.date)));
  const A=S.orders.filter(act);const tot=A.reduce((a,o)=>a+saldo(o),0);
  const howI=o=>o.how==='domicilio'?'🛵 Domicilio'+(o.zone?' · '+esc(o.zone):''):o.how==='nacional'?'🚚 Envío nacional':'🏠 Recoge';
  const card=o=>{const pd=paidOf(o),sd=saldo(o);const days=Math.floor((Date.now()-new Date(o.date))/864e5);
   return `<button type="button" class="cmd" data-cmd="${esc(o.code)}"><div class="cmd-h"><b>${esc(o.code)}</b><span class="cmd-st st-${esc(o.status)}">${esc(stName(o))}</span></div>
   <div class="cmd-n">${esc(o.name||'Sin nombre')}</div><div class="cmd-m">${o.wa?esc(o.wa)+' · ':''}${days<=0?'hoy':days===1?'hace 1 día':'hace '+days+' días'}${o.agil?' · <b class="cmd-ag">⚡ Ágil</b>':''}${o.hold?' · ⏸ Esperando pago':''}</div>
   <ul class="cmd-i">${(o.items||[]).map(i=>`<li><b>${(+i.qtyFinal||0).toLocaleString('es-CO')}</b> ${esc(i.name)}${itemDesc(i)?`<small>${esc(itemDesc(i))}</small>`:''}</li>`).join('')}</ul>
-  <div class="cmd-w">${howI(o)}</div>
+  <div class="cmd-w">${howI(o)}${o.dueDate?' '+dueTag(o):''}</div>
   <div class="cmd-t"><div><span>Total</span><b>${fmt(+o.total||0)}</b></div><div><span>Abonado</span><b>${fmt(pd)}</b></div><div class="${sd?'due':'ok'}"><span>${sd?'Resta':'Pagado'}</span><b>${sd?fmt(sd):'✅'}</b></div></div></button>`};
  return `<div class="box"><div class="dlghead"><div><h2 style="margin:0">📋 Comandas</h2><p class="muted small" style="margin:4px 0 0">Tus pedidos de un vistazo. Toca una comanda para abrir el pedido completo.</p></div>
   <div class="cmd-sum"><span>${A.length} activos</span><span>Por cobrar <b>${fmt(tot)}</b></span></div></div>
@@ -1398,7 +1493,7 @@ const INV_COND0='Se cancela el 50% para agendar el servicio y el restante al con
 let FV={cur:null,dirty:false,meOpen:false};
 const invMeRow=()=>X.invoices.find(z=>z.data&&z.data.type==='me');
 const invMe=()=>({...INV_ME0,...((invMeRow()||{}).data||{}).me});
-const invList=()=>X.invoices.filter(z=>z.data&&z.data.type!=='me');
+const invList=()=>X.invoices.filter(z=>z.data&&z.data.type!=='me'&&z.data.type!=='qcost');
 const invTotal=d=>(d.rows||[]).reduce((a,r)=>a+(Math.round(+r.p)||0),0);
 function invNext(kind){const pre=(INV_KINDS.find(k=>k[0]===kind)||INV_KINDS[0])[2];let mx=0;invList().forEach(z=>{const m=String(z.data.num||'').match(new RegExp('^'+pre+'-(\\d+)$'));if(m)mx=Math.max(mx,+m[1])});return pre+'-'+String(mx+1).padStart(4,'0')}
 function invNew(kind){kind=kind||'factura';return {id:null,data:{type:'inv',kind,num:invNext(kind),date:new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),cli:{name:'',nit:'',email:'',tel:''},rows:[{s:'',d:'',t:'',p:''}],abono:'',cond:INV_COND0,order:''}}}
@@ -1811,13 +1906,13 @@ async function sfCreate(code,hint){const token=sfTok();
  if(LIVE){const{error}=await sb.from('shipping_forms').upsert({code,token,hint,data:null,filled_at:null});if(error){toast('No se pudo crear el link. ¿Ya corriste la actualización 7 en Supabase?');return null}}
  else{const m=sfLocal();m[code]={token,hint};sfLocalSave(m)}
  return token}
-async function sfLoad(){let rows=[];
+async function sfLoad(){let rows=[];await shipLoad();
  if(LIVE){const{data,error}=await sb.from('shipping_forms').select('code,data,filled_at').not('filled_at','is',null);if(!error)rows=data||[]}
  else rows=Object.entries(sfLocal()).filter(([k,v])=>v.filled_at).map(([code,v])=>({code,data:v.data,filled_at:v.filled_at}));
  let changed=false;
  rows.forEach(r=>{SF[r.code]=r;if(r.code.startsWith('D-')){const oc=r.code.slice(2);const od=S.orders.find(q=>q.code===oc);
    if(od){if(od.domiDel&&od.domiDel>r.filled_at)return;if(!od.domiData||od.domiData.at<r.filled_at){od.domiData={...r.data,at:r.filled_at};changed=true}}
-   else{const h=domiHist();const x=h.find(z=>(z.sf||'')===r.code);if(x&&(!x.form||x.form.at<r.filled_at)){x.form={...r.data,at:r.filled_at};x.to=r.data.name||x.to;x.toTel=r.data.tel||x.toTel;x.addr=[r.data.addr,r.data.barrio,r.data.city].filter(Boolean).join(', ');x.notes=r.data.ref||x.notes;x.fromClient=true;try{localStorage.setItem('ip-domis',JSON.stringify(h.slice(0,60)))}catch(e){}changed=true}}
+   else{const h=domiHist();const x=h.find(z=>(z.sf||'')===r.code);if(x&&(!x.form||x.form.at<r.filled_at)){x.form={...r.data,at:r.filled_at};x.to=r.data.name||x.to;x.toTel=r.data.tel||x.toTel;x.addr=[r.data.addr,r.data.barrio,r.data.city].filter(Boolean).join(', ');x.notes=r.data.ref||x.notes;x.fromClient=true;domiSaveHist(h.slice(0,60));changed=true}}
    return}
   const o=S.orders.find(q=>q.code===r.code);
   if(o){if(o.envioDel&&o.envioDel>r.filled_at)return;const e=o.envio||{};if(!e.formAt||e.formAt<r.filled_at){o.envio={...e,...r.data,formAt:r.filled_at,fromClient:true,at:e.at||r.filled_at};changed=true}}
@@ -1826,7 +1921,8 @@ async function sfLoad(){let rows=[];
 // Envíos nacionales
 const CARRIERS={'Interrapidísimo':'https://www.interrapidisimo.com/','Servientrega':'https://www.servientrega.com/','Coordinadora':'https://coordinadora.com/','Envía':'https://envia.co/','Otra':''};
 function envHist(){let h=[];try{h=JSON.parse(localStorage.getItem('ip-envios')||'[]')}catch(e){}if(!Array.isArray(h))h=[];h.forEach((z,i)=>{if(z&&!z.id)z.id='t'+(String(z.at||'').replace(/\D/g,'')||i)});return h.filter(Boolean)}
-function envSaveHist(h){try{localStorage.setItem('ip-envios',JSON.stringify(h.slice(0,200)))}catch(e){}}
+function envSaveHist(h){h=h.slice(0,200);try{localStorage.setItem('ip-envios',JSON.stringify(h))}catch(e){}shipPush('envio',h)}
+function domiSaveHist(h){h=h.slice(0,60);try{localStorage.setItem('ip-domis',JSON.stringify(h))}catch(e){}shipPush('domi',h)}
 let envRef=null;
 function envAll(){return S.orders.filter(o=>o.envio).map(o=>({...o.envio,code:o.code,ref:'o:'+o.code})).concat(envHist().map(e=>({...e,ref:'l:'+e.id}))).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')))}
 function envioDlg(ref){envRef=ref||'';let o=null,x={};
@@ -1861,7 +1957,7 @@ function envStore(d,extra){const now=new Date().toISOString();
 let sfLoadedAt=0;
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-ddel],[data-envdel]');if(!t||curV!=='panel')return;e.stopPropagation();
  if(t.dataset.ddel!=null){const k=t.dataset.ddel;
-  if(k.startsWith('h:')){if(!confirm('¿Eliminar este domicilio? No se puede deshacer.'))return;const h=domiHist().filter(z=>z.id!==k.slice(2));try{localStorage.setItem('ip-domis',JSON.stringify(h))}catch(err){}}
+  if(k.startsWith('h:')){if(!confirm('¿Eliminar este domicilio? No se puede deshacer.'))return;const h=domiHist().filter(z=>z.id!==k.slice(2));domiSaveHist(h);}
   else{const o=S.orders.find(x=>x.code===k);if(!o)return;if(!confirm('¿Eliminar el domicilio programado del pedido '+k+'?\n\nEl pedido NO se borra, solo los datos de este domicilio.'))return;delete o.domi;delete o.domiData;o.domiDel=new Date().toISOString();save()}
   toast('Domicilio eliminado');render();return}
  const r=t.dataset.envdel;
@@ -1905,9 +2001,9 @@ function domiRead(){const g=id=>($('#'+id)?.value||'').trim();const sz=$('[data-
 function domiText(o,d){const z=DSZ.find(q=>q[0]===d.size)||DSZ[0];const f=d.date?new Date(d.date+'T12:00:00').toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'}):'';
  return [`📦 *Domicilio${o.code?' · '+o.code:''}*`,'',`*Recoger en:* ${d.from||'—'}${d.fromNotes?' ('+d.fromNotes+')':''}`,`*Remitente:* ${[d.rem,d.brand].filter(Boolean).join(' · ')||'—'} · ${d.tel||'—'}`,'',`*Entregar a:* ${d.to||'—'}`,`*Teléfono:* ${d.toTel||'—'}`,`*Dirección:* ${d.addr||'—'}`,d.notes?`*Notas:* ${d.notes}`:null,`*Fecha:* ${f}`,`*Paquete:* ${z[1]} (${z[2]})`,`*Cobrar contraentrega:* ${d.cod?fmt(d.cod):'Nada, ya está pago'}`].filter(x=>x!==null).join('\n')}
 function domiPersist(code,d,extra){const now=new Date().toISOString();
- if(code&&code.startsWith('h:')){const h=domiHist();const e=h.find(z=>z.id===code.slice(2));if(e){Object.assign(e,d,extra||{});if(!e.at)e.at=now}try{localStorage.setItem('ip-domis',JSON.stringify(h.slice(0,60)))}catch(err){}return code}
+ if(code&&code.startsWith('h:')){const h=domiHist();const e=h.find(z=>z.id===code.slice(2));if(e){Object.assign(e,d,extra||{});if(!e.at)e.at=now}domiSaveHist(h.slice(0,60));return code}
  if(code){const o=S.orders.find(x=>x.code===code);o.domi={...(o.domi||{}),...d,...(extra||{})};if(!o.domi.at)o.domi.at=now;save();return code}
- const id=Date.now().toString(36);const h=domiHist();h.unshift({id,...d,at:now,...(extra||{})});try{localStorage.setItem('ip-domis',JSON.stringify(h.slice(0,60)))}catch(err){}domiCode='h:'+id;return domiCode}
+ const id=Date.now().toString(36);const h=domiHist();h.unshift({id,...d,at:now,...(extra||{})});domiSaveHist(h.slice(0,60));domiCode='h:'+id;return domiCode}
 function domiSave(code,mode){const hx=code&&code.startsWith('h:');const o=code&&!hx?S.orders.find(x=>x.code===code):{code:''};if(!o)return;const d=domiRead();
  if(!d.addr){toast('Falta la dirección de entrega');$('#dmAddr').focus();return}
  const D={...domiDef(),brand:d.brand,rem:d.rem,tel:d.tel,from:d.from,fromNotes:d.fromNotes,pygWa:($('#dmPygWa')?.value||'').replace(/\D/g,''),track:($('#dmTrackU')?.value||'').trim()};try{localStorage.setItem('ip-domi',JSON.stringify(D))}catch(e){}
@@ -2108,8 +2204,8 @@ function viewPanel(){
  if(!admin)return `<section class="band"><form class="gate" id="gate"><img src="${LOGO}" alt="" width="96" height="96" style="border-radius:50%"><h1>Panel interno</h1><p class="muted">Solo para ti.</p>${LIVE?`<input id="gem" type="email" placeholder="Tu correo" autocomplete="username" required style="margin-bottom:10px">`:''}<input id="pin" type="password" placeholder="${LIVE?'Contraseña':'Clave'}" autocomplete="current-password"><button class="btn pri" style="width:100%;margin-top:12px">Entrar</button>${LIVE?'<button class="btn alt sm" type="button" id="gforgot" style="margin-top:10px">Olvidé mi contraseña</button>':''}${LIVE?'':'<p class="muted small">Clave de prueba: 1234 (cámbiala en Ajustes).</p>'}</form></section>`;
  const toBuy=S.mats.filter(m=>m.stock!=null&&matStats(m).state!=='bien').length;
  const nSup=(S.support||[]).filter(x=>!x.done).length;
- const T=[['pedidos','Pedidos',S.orders.filter(toConfirm).length],['comandas','📋 Comandas',0],['leads','💗 Interesadas',X.leads.filter(z=>z.status==='nueva').length],['cotiz','💬 Cotizaciones',X.quotes.filter(z=>z.status==='nueva').length],['resenas','⭐ Reseñas',X.reviews.filter(z=>z.status==='nueva').length],['domis','📦 Domicilios',S.orders.filter(o=>o.how==='domicilio'&&!(o.domi&&(o.domi.prog||o.domi.via))&&!['entregado','cancelado'].includes(o.status)).length],['envios','🚚 Envíos nacionales',S.orders.filter(o=>o.how==='nacional'&&!(o.envio&&o.envio.guia)&&!['entregado','cancelado'].includes(o.status)).length],['soporte','Soporte',nSup],['clientas','Clientas',0],['visitas','Visitas',0],['fact','🧾 Facturas',0],['ventas','Ventas',0],['material','Inventario',toBuy],['productos','Productos y precios',0],['horario','Entregas',0],['pagina','Página',0],['ajustes','Ajustes',0]];
- const body={visitas:panelVisits,soporte:panelSupport,clientas:panelClients,ventas:panelSales,pedidos:()=>{panelOrdersX();return panelOrders()},domis:panelDomis,leads:panelLeads,comandas:panelComandas,fact:panelFact,cotiz:panelQuotes,resenas:panelReviews,envios:panelEnvios,material:panelMat,productos:panelProducts,horario:panelSched,ajustes:panelSettings,pagina:panelPage}[tab]();
+ const T=[['pedidos','Pedidos',S.orders.filter(toConfirm).length],['comandas','📋 Comandas',0],['agenda','📅 Agenda',agendaCount()],['cotizador','🧮 Cotizador',0],['leads','💗 Interesadas',X.leads.filter(z=>z.status==='nueva').length],['cotiz','💬 Cotizaciones',X.quotes.filter(z=>z.status==='nueva').length],['resenas','⭐ Reseñas',X.reviews.filter(z=>z.status==='nueva').length],['domis','📦 Domicilios',S.orders.filter(o=>o.how==='domicilio'&&!(o.domi&&(o.domi.prog||o.domi.via))&&!['entregado','cancelado'].includes(o.status)).length],['envios','🚚 Envíos nacionales',S.orders.filter(o=>o.how==='nacional'&&!(o.envio&&o.envio.guia)&&!['entregado','cancelado'].includes(o.status)).length],['soporte','Soporte',nSup],['clientas','Clientas',0],['visitas','Visitas',0],['fact','🧾 Facturas',0],['ventas','Ventas',0],['material','Inventario',toBuy],['productos','Productos y precios',0],['horario','Entregas',0],['pagina','Página',0],['ajustes','Ajustes',0]];
+ const body={visitas:panelVisits,soporte:panelSupport,clientas:panelClients,ventas:panelSales,pedidos:()=>{panelOrdersX();return panelOrders()},domis:panelDomis,leads:panelLeads,comandas:panelComandas,agenda:panelAgenda,cotizador:panelCotizador,fact:panelFact,cotiz:panelQuotes,resenas:panelReviews,envios:panelEnvios,material:panelMat,productos:panelProducts,horario:panelSched,ajustes:panelSettings,pagina:panelPage}[tab]();
  const nYa=S.mats.filter(m=>m.stock!=null&&matStats(m).state==='ya').length;
  const nRec=S.orders.filter(toConfirm).length,nList=S.orders.filter(o=>o.status==='listo').length;
  const hoy=new Intl.DateTimeFormat('es-CO',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
@@ -2165,6 +2261,7 @@ function orderDlg(code,justChanged){
  const c=custOf(o);const mq=o.how==='domicilio'&&o.addr?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(addrTxt(o.ad?{...o.ad,ref:''}:null)||o.addr):'';
  open(`<div class="dlghead"><div class="ctop">${avHtml(c||{name:o.name},'lg')}<div><h2 style="margin:0">${esc(o.code)} · ${esc(c&&c.brand||o.name)}</h2><p class="muted small" style="margin:2px 0 0">${c&&c.brand?esc(o.name)+' · ':''}WhatsApp ${esc(o.wa)}${c&&c.ig?` · <a href="https://instagram.com/${encodeURIComponent(c.ig)}" target="_blank" rel="noopener">@${esc(c.ig)}</a>`:''}</p></div></div><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
  <div class="delivbox"><b>${esc(o.how==='recogida'?'Recoge en el local':HOW[o.how]+(o.zone?' · '+o.zone:''))}</b>${o.addr?`<span>${esc(o.addr)}</span>`:''}${mq?`<a class="btn alt sm" href="${esc(mq)}" target="_blank" rel="noopener">Ver en el mapa</a>`:''}</div>
+ <div class="duebox"><label for="oDue">📅 Fecha de entrega prometida</label><input type="date" id="oDue" data-due="${esc(o.code)}" value="${esc(o.dueDate||'')}">${o.dueDate?dueTag(o):'<span class="small muted">Ponla para verla en la Agenda</span>'}</div>
  <div class="acts" style="justify-content:flex-start;margin:-4px 0 12px"><button class="btn sm" type="button" data-oedit="${esc(o.code)}">Editar pedido</button><button class="btn alt sm" type="button" data-receipt="${esc(o.code)}">Comprobante PDF</button><button class="btn alt sm" type="button" data-finv="${esc(o.code)}">🧾 Hacer factura</button>${o.how==='domicilio'?`<button class="btn alt sm" type="button" data-domi="${esc(o.code)}">${o.domi&&(o.domi.prog||o.domi.via)?'📦 Domi programado ✓':'📦 Programar domicilio'}</button>`:o.how==='nacional'?`<button class="btn alt sm" type="button" data-envio="${esc(o.code)}">${o.envio&&o.envio.guia?'🚚 Guía '+esc(o.envio.guia):'🚚 Envío nacional'}</button>`:''}<span class="small muted">Productos, cantidades, precio, entrega o datos${o.edited?' · editado '+ago(o.edited):''}</span></div>
  ${o.items.map(i=>`<div class="line"><div><b>${i.qtyFinal} ${esc(i.name)}</b><br><span class="small muted">${esc(itemDesc(i))}${i.notes?'<br>Nota: '+esc(i.notes):''}<br>${i.use.map(u=>`${esc(mat(u.m)?.name||u.m)}: ${u.got} de ${u.need} apartados${u.got<u.need?` (faltan ${u.need-u.got})`:''}`).join(' · ')}</span></div><b class="price">${fmt(i.price)}</b></div>`).join('')}
  ${o.agil?`<div class="line"><span><b>Entrega ágil</b> (${S.agilPct}% de los productos)</span><b class="price">+${fmt(o.agilFee||0)}</b></div>`:''}
