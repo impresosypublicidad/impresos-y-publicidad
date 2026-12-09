@@ -1875,7 +1875,7 @@ async function askReview(code){const o=S.orders.find(q=>q.code===code);if(!o)ret
  let r=X.reviews.find(z=>z.code===o.code&&z.status==='pedida'&&z.token);const again=!!r;
  if(!r){const token=tok();r=await xInsert('reviews',{code:o.code,token,name:(o.name||'').trim().slice(0,60),status:'pedida'});if(!r){if(w)w.close();toast(LIVE?'No se pudo crear. ¿Ya corriste la actualización 9 en Supabase?':'No se pudo crear');return}X.reviews.unshift(r)}
  const token=r.token;const nm=(o.name||'').split(' ')[0];const link=SITE+'#resena?i='+r.id+'&t='+token;
- const msg=again?`Holi *${nm}* 🩷 te dejo otra vez el enlace para que nos cuentes cómo te fue con tus impresos. ¡Nos encantaría saber tu opinión! 💖\n${link}\n\n¡Gracias por confiar en nosotras!`:`Holi *${nm}* 🩷 te escribimos de Impresos y Publicidad. ¡Esperamos que te hayan encantado tus impresos! 💖\n\n¿Nos regalas un minutito para contarnos cómo te fue? Si quieres, sube una foto de tu pedido ✨\n${link}\n\n¡Gracias por confiar en nosotras!`;
+ const msg=`Holi *${nm}* 🩷 te escribimos de Impresos y Publicidad. ¡Esperamos que te hayan encantado tus impresos! 💖\n\n¿Nos regalas un minutito para contarnos cómo te fue? Si quieres, sube una foto de tu pedido ✨\n${link}\n\n¡Gracias por confiar en nosotras!`;
  const u=waLink('57'+o.wa.replace(/^57/,''),msg);if(w)w.location.href=u;else openTab(u);orderDlg(code);toast(again?'Reseña reenviada ⭐':'Solicitud de reseña enviada ⭐')}
 let rvPhoto=null,rvStars=5;
 function viewReview(){const q=XQ();rvPhoto=null;rvStars=5;
