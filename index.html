@@ -373,6 +373,13 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .psub{margin-top:10px}
 @media(max-width:760px){.pgroups{gap:6px}.pgrp{flex:1 1 40%;font-size:14px;padding:10px 8px}}
 .seolinks{margin:0 0 16px}.seolinks b{display:block;font-size:13px;margin-bottom:8px;color:var(--ink)}.seolinks div{display:flex;flex-wrap:wrap;gap:6px}.seolinks a{font-size:12px;text-decoration:none;color:var(--c1d);background:rgba(255,255,255,.55);border-radius:99px;padding:4px 10px}.seolinks a:hover{background:#fff}
+.trustb{padding-top:14px;padding-bottom:0}.trust{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.trust li{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px}.trust span{font-size:22px}.trust b{font-size:14px;line-height:1.25}
+.hsec{padding-top:34px;padding-bottom:10px}.shead{margin-bottom:16px}.shead h2{margin:0}.shead p{margin:4px 0 0}.scta{margin:20px 0 0;text-align:center}
+.steps3.numbered .step{position:relative;padding-top:24px}.step .sn{position:absolute;top:-12px;left:20px;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#ff6aa8,#d6457f);color:#fff;font-weight:800;display:grid;place-items:center;font-size:15px;box-shadow:0 6px 14px rgba(214,69,127,.3)}.step .si{float:right;font-size:26px}
+.grid1{grid-template-columns:1fr!important;max-width:760px}.grid1 .prod{display:grid;grid-template-columns:minmax(200px,300px) 1fr}.grid1 .prod .art{height:100%}.grid1 .prod .art img{height:100%;object-fit:cover}.grid1 .prod .bd{justify-content:center}
+.infob{background:var(--soft);padding-bottom:34px;margin-top:24px}.infocards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.icard{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:6px}.icard h3{margin:2px 0}.icard p{margin:0}.icard .ii{font-size:28px}.icard .btn{margin-top:auto;align-self:flex-start}.icard details{margin:4px 0 8px}.icard summary{cursor:pointer;color:var(--c1d);font-weight:600}.freeline{color:var(--c1d);font-weight:700}
+@media(max-width:860px){.trust{grid-template-columns:repeat(2,1fr)}.infocards{grid-template-columns:1fr}}
+@media(max-width:600px){.hsec .catgrid{grid-template-columns:1fr 1fr;gap:10px}.hsec .cattile{padding:14px;gap:4px}.hsec .cattile b{font-size:16px}.hsec .cattile i{width:38px;height:38px}.hsec .cattile .small{font-size:12px;line-height:1.35}.grid1 .prod{grid-template-columns:1fr}.trust li{padding:10px}.trust b{font-size:13px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -680,24 +687,26 @@ function viewHome(){
   <p>${esc(S.page.sub)}</p>
   <div class="chips"><a class="btn" href="#catalogo" style="display:inline-block;text-decoration:none">${esc(S.page.btn||'Ver catálogo')}</a><a class="btn alt" data-wagate="1" href="#catalogo" style="display:inline-block;text-decoration:none">Escríbenos por WhatsApp</a></div></div>
   <div class="fig">${`<img class="heroimg" fetchpriority="high" src="${okImg(S.page.hero)?S.page.hero:HERO_DEF}" alt="Tarjetas con laminado holográfico de Impresos y Publicidad">`}</div></div></section>
- <section class="band homeq"><div class="wrap"><form class="hsearch" id="hsF" role="search"><input id="hqs" type="search" placeholder="🔎 ¿Qué buscas? Holográfico, volantes, stickers, bonos…" autocomplete="off" aria-label="Buscar productos"><button class="btn pri">Buscar</button></form><div id="hsRes" class="hsres" hidden></div>
- <div class="tools2">${calcCta()}${pcotCta()}</div></div></section>
- <section class="band"><div class="wrap"><h2>Así de fácil es pedir</h2>
-  <div class="steps3"><div class="step"><b>Escoge</b><p class="muted">Entra al catálogo, elige tu producto, la cantidad y el acabado que más te guste.</p></div>
-  <div class="step"><b>Cotiza</b><p class="muted">Envíanos tu cotización por WhatsApp. Te confirmamos los detalles y los datos de pago.</p></div>
-  <div class="step"><b>Recibe</b><p class="muted">Sigue tu pedido en línea y recíbelo a domicilio, recógelo o te lo enviamos a toda Colombia.</p></div></div>
- </div></section>
- ${(()=>{const B=S.products.filter(p=>!p.hidden&&BADGE[p.badge]).sort((a,b)=>(a.badge==='mas'?0:1)-(b.badge==='mas'?0:1)).slice(0,8);return B.length?`<section class="band" style="padding-top:0"><div class="wrap"><h2>${B.some(p=>p.badge==='mas')?'Los favoritos de nuestras clientas':'Lo nuevo'}</h2><div class="grid">${B.map(pcardHtml).join('')}</div></div></section>`:''})()}
- ${reviewsHtml()}
- <section class="band" style="padding-top:0"><div class="wrap"><h2>¿Qué necesitas hoy?</h2>
+ <section class="band trustb"><div class="wrap"><ul class="trust">
+  <li><span>🚚</span><b>Envíos a toda Colombia</b></li><li><span>🎨</span><b>Diseño personalizado</b></li><li><span>💳</span><b>Abonas solo el 50 %</b></li><li><span>⭐</span><b>Reseñas reales</b></li></ul></div></section>
+ <section class="band homeq"><div class="wrap"><form class="hsearch" id="hsF" role="search"><input id="hqs" type="search" placeholder="🔎 ¿Qué buscas? Holográfico, volantes, stickers, bonos…" autocomplete="off" aria-label="Buscar productos"><button class="btn pri">Buscar</button></form><div id="hsRes" class="hsres" hidden></div></div></section>
+ <section class="band hsec"><div class="wrap"><div class="shead"><h2>¿Qué necesitas hoy?</h2><p class="muted">Escoge una categoría y mira los productos.</p></div>
   <div class="catgrid">${catsVis().map(([k,n])=>`<a class="cattile" href="#cat-${k}"><i><svg viewBox="0 0 24 24">${ICON[k]}</svg></i><b>${n}</b><span class="muted small">${DESC[k]||(k==='kits'?'Combos listos para tu marca':'')}</span></a>`).join('')}</div>
-  <p style="margin-top:20px"><a class="btn" href="#catalogo" style="display:inline-block;text-decoration:none">Ver todo el catálogo</a></p>
+  <p class="scta"><a class="btn" href="#catalogo" style="display:inline-block;text-decoration:none">Ver todo el catálogo</a></p>
  </div></section>
- <section class="band" style="background:var(--soft)"><div class="wrap row2">
-  <div><h3>Recogida</h3><p class="muted">${esc(S.sched.pickup)}<br>${esc(S.sched.hours)}</p></div>
-  <div><h3>Domicilios y envíos</h3><p class="muted">${freeFrom()?'<b style="color:var(--c1d)">🛵 Domicilio gratis en Medellín y alrededores en pedidos desde '+fmt(freeFrom())+'.</b><br>':''}${esc(S.sched.delivery)}<br>${esc(S.sched.national)}</p></div>
-  <div><h3>¿Cómo va mi pedido?</h3><p class="muted">Con tu número de pedido puedes ver cada paso en <a href="#seguimiento">Mi pedido</a>.</p></div>
- </div></section>`;
+ ${(()=>{const B=S.products.filter(p=>!p.hidden&&BADGE[p.badge]).sort((a,b)=>(a.badge==='mas'?0:1)-(b.badge==='mas'?0:1)).slice(0,8);const fav=B.some(p=>p.badge==='mas');return B.length?`<section class="band hsec"><div class="wrap"><div class="shead"><h2>${fav?'Los favoritos de nuestras clientas':'Lo nuevo'}</h2><p class="muted">${fav?'Lo que más nos piden para sus marcas.':'Recién llegado a la tienda.'}</p></div><div class="grid${B.length===1?' grid1':''}">${B.map(pcardHtml).join('')}</div></div></section>`:''})()}
+ <section class="band hsec"><div class="wrap"><div class="shead"><h2>Así de fácil es pedir</h2><p class="muted">Tres pasos y tu pedido queda en camino.</p></div>
+  <div class="steps3 numbered"><div class="step"><span class="sn">1</span><span class="si">🛍️</span><b>Escoge</b><p class="muted">Entra al catálogo, elige tu producto, la cantidad y el acabado que más te guste.</p></div>
+  <div class="step"><span class="sn">2</span><span class="si">💬</span><b>Cotiza</b><p class="muted">Envíanos tu cotización por WhatsApp. Te confirmamos los detalles y los datos de pago.</p></div>
+  <div class="step"><span class="sn">3</span><span class="si">📦</span><b>Recibe</b><p class="muted">Sigue tu pedido en línea y recíbelo a domicilio, recógelo o te lo enviamos a toda Colombia.</p></div></div>
+ </div></section>
+ <section class="band hsec"><div class="wrap"><div class="shead"><h2>¿Ya sabes lo que quieres?</h2><p class="muted">Calcula cuántas necesitas o cotiza el tamaño que quieras.</p></div><div class="tools2">${calcCta()}${pcotCta()}</div></div></section>
+ ${reviewsHtml()}
+ <section class="band hsec infob"><div class="wrap"><div class="shead"><h2>Entregas y seguimiento</h2><p class="muted">Todo lo que necesitas saber para recibir tu pedido.</p></div><div class="infocards">
+  <div class="icard"><span class="ii">📍</span><h3>Recogida</h3><p class="muted">${esc(S.sched.pickup)}</p><p class="small muted">${esc(S.sched.hours)}</p><a class="btn alt sm" data-wagate="1" href="#catalogo">Escríbenos</a></div>
+  <div class="icard"><span class="ii">🛵</span><h3>Domicilios y envíos</h3>${freeFrom()?'<p class="freeline">🎁 Domicilio gratis en Medellín y alrededores desde '+fmt(freeFrom())+'</p>':''}<p class="muted">${esc(S.sched.delivery)}</p><details><summary class="small">Envíos a otras ciudades</summary><p class="small muted">${esc(S.sched.national)}</p></details><a class="btn alt sm" href="#catalogo">Hacer mi pedido</a></div>
+  <div class="icard"><span class="ii">🔎</span><h3>¿Cómo va mi pedido?</h3><p class="muted">Con tu número de pedido y los últimos 4 dígitos de tu WhatsApp ves cada paso.</p><a class="btn alt sm" href="#seguimiento">Ver mi pedido</a></div>
+ </div></div></section>`;
 }
 function viewCatalog(){
  setTimeout(()=>{const g=$('#prodGrid');if(g){g.dataset.def=g.innerHTML;if(QS.trim())searchRender()}},0);
