@@ -1875,10 +1875,10 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset)retu
  await proofAddFiles(t.files);t.value='';if(!proofImgs.length)return;
  open(`<div class="dlghead"><h2>🎨 Enviar prueba de diseño</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
   <p class="muted" style="margin-top:0">Pedido <b>${esc(proofCode)}</b></p><div id="prPrevBox">${prPrev()}</div>
-  <label for="prNote">Mensaje para la clienta (opcional)</label><input id="prNote" placeholder="Ej.: Esta es la versión con tu logo en dorado">
+  <label for="prNote">Mensaje para la clienta (opcional)</label><textarea id="prNote" rows="5" maxlength="3000" placeholder="Ej.: Esta es la versión con tu logo en dorado"></textarea>
   <button class="btn pri" type="button" id="prSend" style="width:100%;margin-top:12px">Enviar por WhatsApp para aprobar</button>`,true)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-prdel]');if(!b)return;proofImgs.splice(+b.dataset.prdel,1);const x=$('#prPrevBox');if(x)x.innerHTML=prPrev();const s=$('#prSend');if(s)s.disabled=!proofImgs.length});
-async function proofSend(){const o=S.orders.find(q=>q.code===proofCode);if(!o||!proofImgs.length){toast('Agrega al menos una imagen');return}const btn=$('#prSend');const note=(($('#prNote')||{}).value||'').trim().slice(0,300);btn.disabled=true;btn.textContent='Subiendo…';
+async function proofSend(){const o=S.orders.find(q=>q.code===proofCode);if(!o||!proofImgs.length){toast('Agrega al menos una imagen');return}const btn=$('#prSend');const note=(($('#prNote')||{}).value||'').trim().slice(0,3000);btn.disabled=true;btn.textContent='Subiendo…';
  const w=window.open('about:blank','_blank');
  try{const imgs=[];for(let k=0;k<proofImgs.length;k++){btn.textContent='Subiendo '+(k+1)+' de '+proofImgs.length+'…';imgs.push(await toUrl(proofImgs[k],'prueba-'+o.code+'-'+(k+1)))}
   const token=tok();let r=await xInsert('design_proofs',{code:o.code,token,img:imgs[0],imgs,note,status:'pendiente'});
@@ -1914,7 +1914,7 @@ function xForget(n){Object.keys(XMV).concat(Object.keys(XMEMO)).forEach(k=>{if(k
 function viewProof(){const q=XQ(),id=q.get('i'),t=q.get('t');
  xLater('proof_get',{p_id:id,p_token:t},async r=>{const el=$('#prBox');if(!el)return;
   if(!r){el.innerHTML='<div class="notice"><strong>Este link no es válido.</strong> Escríbenos y te lo enviamos de nuevo 🩷</div>';return}
-  el.innerHTML=`<p class="muted" style="margin-top:0">Pedido <b>${esc(r.code)}</b></p>${r.note?`<p class="okmsg">${esc(r.note)}</p>`:''}
+  el.innerHTML=`<p class="muted" style="margin-top:0">Pedido <b>${esc(r.code)}</b></p>${r.note?`<p class="okmsg" style="white-space:pre-line">${esc(r.note)}</p>`:''}
   ${(()=>{const L=prImgs(r);PRV=L;return `${L.length>1?`<p class="small muted" style="margin:0 0 10px;text-align:center">Son <b>${L.length} imágenes</b>. Toca cada una para verla en grande 🔍</p>`:''}<div class="prgrid n${Math.min(L.length,4)}">${L.map((u,i)=>`<figure class="prfig"><button type="button" data-lbv="${i}" aria-label="Ver imagen ${i+1} en grande"><img src="${esc(u)}" alt="Prueba de tu diseño ${i+1}">${L.length>1?`<span class="prn">${i+1} de ${L.length}</span>`:''}<span class="prz">🔍 Toca para ver en grande</span></button></figure>`).join('')}</div>`})()}
   ${r.status==='pendiente'?`<div class="acts" style="justify-content:center;flex-wrap:wrap;margin-top:16px"><button class="btn pri" type="button" id="prOk" style="font-size:17px">Me encanta, apruebo ✅</button><button class="btn alt" type="button" id="prCh">Quiero cambios ✏️</button></div>
    <div id="prChBox" hidden style="margin-top:14px"><label for="prTxt">¿Qué te gustaría cambiar?</label><textarea id="prTxt" rows="4" placeholder="${prImgs(r).length>1?'Dinos en cuál imagen (1, 2, 3…) y qué cambiar':'Cuéntanos con detalle qué cambiar'}"></textarea><button class="btn pri" type="button" id="prChSend" style="width:100%;margin-top:8px">Enviar cambios</button></div>
