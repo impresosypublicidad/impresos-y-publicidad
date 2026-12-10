@@ -380,7 +380,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .infob{background:var(--soft);padding-bottom:34px;margin-top:24px}.infocards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.icard{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:6px}.icard h3{margin:2px 0}.icard p{margin:0}.icard .ii{font-size:28px}.icard .btn{margin-top:auto;align-self:flex-start}.icard details{margin:4px 0 8px}.icard summary{cursor:pointer;color:var(--c1d);font-weight:600}.freeline{color:var(--c1d);font-weight:700}
 @media(max-width:860px){.trust{grid-template-columns:repeat(2,1fr)}.infocards{grid-template-columns:1fr}}
 @media(max-width:600px){.hsec .catgrid{grid-template-columns:1fr 1fr;gap:10px}.hsec .cattile{padding:14px;gap:4px}.hsec .cattile b{font-size:16px}.hsec .cattile i{width:38px;height:38px}.hsec .cattile .small{font-size:12px;line-height:1.35}.grid1 .prod{grid-template-columns:1fr}.trust li{padding:10px}.trust b{font-size:13px}}
-.okbtn{background:#1f9d55!important;border-color:#1f9d55!important;color:#fff!important}.oktag{display:inline-flex;align-items:center;font-size:13px;font-weight:700;color:#1f7a42;background:#e6f7ec;border-radius:99px;padding:6px 12px;white-space:nowrap}
+.okbtn{background:#1f9d55!important;border-color:#1f9d55!important;color:#fff!important}.oktag{border:0;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;font-size:13px;font-weight:700;color:#1f7a42;background:#e6f7ec;border-radius:99px;padding:6px 12px;white-space:nowrap}
 .dline.isdone .dinfo{opacity:.6}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -2083,11 +2083,19 @@ function envStore(d,extra){const now=new Date().toISOString();
  envSaveHist(h);return ''}
 let sfLoadedAt=0;
 function okBtn(key,dv,kind){const when=dv&&dv!==true?new Date(dv).toLocaleDateString('es-CO',{day:'numeric',month:'short'}):'';
- return dv?`<span class="oktag">✅ Entregado${when?' '+esc(when):''}</span><button class="btn alt sm" type="button" data-okundo="${esc(kind+'|'+key)}" title="Desmarcar">↩</button>`:`<button class="btn sm okbtn" type="button" data-ok="${esc(kind+'|'+key)}">✅ Entregado</button>`}
-function markOrderDelivered(o,on){if(on){o.status='entregado';o.hist=(o.hist||[]).filter(h=>h.s!=='entregado');o.hist.push({s:'entregado',t:new Date().toISOString()})}
+ return dv?`<button type="button" class="oktag" data-ok="${esc(kind+'|'+key)}" title="Cambiar la fecha de entrega">✅ Entregado${when?' '+esc(when):''}</button><button class="btn alt sm" type="button" data-okundo="${esc(kind+'|'+key)}" title="Desmarcar">↩</button>`:`<button class="btn sm okbtn" type="button" data-ok="${esc(kind+'|'+key)}">✅ Entregado</button>`}
+function markOrderDelivered(o,on,when){if(on){o.status='entregado';o.hist=(o.hist||[]).filter(h=>h.s!=='entregado');o.hist.push({s:'entregado',t:when||new Date().toISOString()})}
  else{o.hist=(o.hist||[]).filter(h=>h.s!=='entregado');o.status=(o.hist[o.hist.length-1]||{}).s||'listo'}save()}
+let OKK=null;
+function okApply(ref,on,when){const[kind,...rest]=ref.split('|');const key=rest.join('|');const now=when||new Date().toISOString();
+ if(kind==='d'){if(key.startsWith('h:')){domiSaveHist(domiHist().map(z=>z.id===key.slice(2)?{...z,delivered:on?now:''}:z))}else{const o=S.orders.find(x=>x.code===key);if(o)markOrderDelivered(o,on,now)}}
+ else{if(key.startsWith('o:')){const o=S.orders.find(x=>x.code===key.slice(2));if(o)markOrderDelivered(o,on,now)}else if(key.startsWith('l:')){envSaveHist(envHist().map(z=>z.id===key.slice(2)?{...z,delivered:on?now:''}:z))}}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#okSave');if(!t||!OKK)return;const v=$('#okDate').value;if(!v){toast('Escoge la fecha de entrega');return}if(v>todayISO()){toast('La fecha no puede ser en el futuro');return}
+ okApply(OKK,true,new Date(v+'T12:00:00').toISOString());OKK=null;close();toast('Entregado el '+new Date(v+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'long'})+' ✅');render()});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-ok],[data-okundo]');if(!t||curV!=='panel')return;e.stopPropagation();
- const on=t.dataset.ok!=null;const[kind,...rest]=(t.dataset.ok||t.dataset.okundo).split('|');const key=rest.join('|');const now=new Date().toISOString();
+ if(t.dataset.ok!=null){OKK=t.dataset.ok;const nm=(t.closest('.dline')?.querySelector('.dinfo b')?.textContent||'').trim();
+  open(`<div class="dlghead"><h2>✅ Marcar como entregado</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>${nm?`<p class="muted" style="margin-top:0">${esc(nm)}</p>`:''}<label for="okDate">¿Qué día se entregó?</label><input type="date" id="okDate" value="${todayISO()}" max="${todayISO()}" style="max-width:220px"><div class="acts" style="margin-top:16px"><button class="btn alt" type="button" data-close>Cancelar</button><button class="btn pri" type="button" id="okSave">Guardar como entregado</button></div>`);return}
+ const on=false;const[kind,...rest]=t.dataset.okundo.split('|');const key=rest.join('|');const now=new Date().toISOString();
  if(kind==='d'){if(key.startsWith('h:')){domiSaveHist(domiHist().map(z=>z.id===key.slice(2)?{...z,delivered:on?now:''}:z))}else{const o=S.orders.find(x=>x.code===key);if(o)markOrderDelivered(o,on)}}
  else{if(key.startsWith('o:')){const o=S.orders.find(x=>x.code===key.slice(2));if(o)markOrderDelivered(o,on)}else if(key.startsWith('l:')){envSaveHist(envHist().map(z=>z.id===key.slice(2)?{...z,delivered:on?now:''}:z))}}
  toast(on?'Marcado como entregado ✅':'Desmarcado');render()},true);
