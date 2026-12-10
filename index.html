@@ -388,6 +388,9 @@ main#app{min-height:calc(100vh - 150px)}
 .spin{width:22px;height:22px;border-radius:50%;border:3px solid #ffd1e3;border-top-color:var(--c1);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes shim{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.pload,.spin{animation:none}}
+.prgrid{display:grid;gap:14px}.prgrid.n2,.prgrid.n3,.prgrid.n4{grid-template-columns:repeat(2,1fr)}.prfig{position:relative;cursor:zoom-in}.prfig button{all:unset;display:block;cursor:zoom-in}.prfig .prn{position:absolute;top:18px;left:18px;background:#fff;color:#2b2629;font-weight:700;font-size:13px;border-radius:99px;padding:4px 10px;box-shadow:0 2px 8px rgba(0,0,0,.12)}.prfig .prz{display:block;margin-top:8px;font-size:13px;color:var(--c1d);font-weight:600}
+.prthumbs{display:flex;gap:6px;flex-wrap:wrap;flex:none}.prthumbs button{all:unset;cursor:zoom-in;position:relative}.prthumbs img{width:64px;height:64px;object-fit:cover;border-radius:10px;display:block}.prprev{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:6px 0 4px}.prprev div{position:relative;background:var(--soft);border-radius:14px;padding:6px}.prprev img{width:100%;height:120px;object-fit:contain;display:block}.prprev .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid var(--line);cursor:pointer;font-size:18px;line-height:1}.prprev label{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-height:132px;border:2px dashed #ff9cc6;border-radius:14px;color:var(--c1d);font-weight:600;cursor:pointer;background:#fff7fb;text-align:center;font-size:14px}
+#lb{position:fixed;inset:0;z-index:9999;background:rgba(30,18,26,.94);display:flex;align-items:center;justify-content:center;touch-action:pan-x pan-y pinch-zoom}#lb .lbsc{position:absolute;inset:0;overflow:auto;display:flex;align-items:center;justify-content:center;-webkit-overflow-scrolling:touch}#lb img{max-width:96vw;max-height:86vh;object-fit:contain;border-radius:8px;background:#fff;cursor:zoom-in;transition:none}#lb.zm .lbsc{display:block}#lb.zm img{max-width:none;max-height:none;width:220vw;cursor:zoom-out;border-radius:0}#lb .lbb{all:unset;position:absolute;z-index:2;background:#fff;color:#2b2629;border-radius:50%;width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}#lb .lbx{top:14px;right:14px}#lb .lbp{left:12px;top:50%;margin-top:-23px}#lb .lbn{right:12px;top:50%;margin-top:-23px}#lb .lbc{position:absolute;z-index:2;bottom:14px;left:50%;transform:translateX(-50%);background:#fff;color:#2b2629;border-radius:99px;padding:8px 14px;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25)}#lb .lbc a{color:var(--c1d)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -1829,7 +1832,7 @@ async function xInsert(t,row){if(LIVE){const{data,error}=await sb.from(t).insert
 async function xUpdate(t,id,patch){if(LIVE){const{error}=await sb.from(t).update(patch).eq('id',id);return !error}const x=XS.get();const r=(x[t]||[]).find(z=>z.id===id);if(r)Object.assign(r,patch);XS.put(x);return !!r}
 async function xRpc(n,a){if(LIVE){try{const{data,error}=await sb.rpc(n,a);return error?null:data}catch(e){return null}}
  const x=XS.get(),P=x.design_proofs||[],R=x.reviews||[],Q=(x.quotes=x.quotes||[]);let out=null;
- if(n==='proof_get'){const r=P.find(z=>z.id===a.p_id&&z.token===a.p_token);out=r?{id:r.id,code:r.code,img:r.img,note:r.note,status:r.status,reply:r.reply,answered_at:r.answered_at}:null}
+ if(n==='proof_get'){const r=P.find(z=>z.id===a.p_id&&z.token===a.p_token);out=r?{id:r.id,code:r.code,img:r.img,imgs:r.imgs||[],note:r.note,status:r.status,reply:r.reply,answered_at:r.answered_at}:null}
  if(n==='proof_answer'){const r=P.find(z=>z.id===a.p_id&&z.token===a.p_token&&z.status==='pendiente');if(r){r.status=a.p_status;r.reply=a.p_reply||'';r.answered_at=new Date().toISOString()}out=!!r}
  if(n==='review_get'){const r=R.find(z=>z.id===a.p_id&&z.token===a.p_token);out=r?{id:r.id,code:r.code,name:r.name,filled:r.status!=='pedida'}:null}
  if(n==='review_submit'){const r=R.find(z=>z.id===a.p_id&&z.token===a.p_token&&z.status==='pedida');if(r)Object.assign(r,{name:a.p_name||r.name,stars:a.p_stars,body:a.p_body,photo:a.p_photo,status:'nueva',filled_at:new Date().toISOString()});out=!!r}
@@ -1857,34 +1860,65 @@ const proofsOf=code=>X.design_proofs.filter(z=>z.code===code);
 const PST={pendiente:['⏳ Esperando respuesta',''],aprobado:['✅ Diseño aprobado','ok'],cambios:['✏️ Pidió cambios','due']};
 
 // --- 1) PRUEBAS DE DISEÑO
-let proofCode=null,proofImg=null;
+let proofCode=null;
 function proofsHtml(o){const ps=proofsOf(o.code);
- return `<div class="box" style="padding:14px;margin:12px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>🎨 Pruebas de diseño</b><label class="btn alt sm filebtn">Enviar prueba de diseño<input type="file" accept="image/*" data-proof="${esc(o.code)}" hidden></label></div>
- ${ps.length?ps.map(z=>`<div class="dline" style="margin-top:10px"><img src="${esc(z.img)}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none"><div class="dinfo"><b class="${PST[z.status]?.[1]||''}">${PST[z.status]?.[0]||esc(z.status)}</b><span class="small muted">Enviada ${ago(z.created_at)}${z.answered_at?' · respondió '+ago(z.answered_at):''}</span>${z.reply?`<span class="small">“${esc(z.reply)}”</span>`:''}</div></div>`).join(''):'<p class="small muted" style="margin:6px 0 0">Sube la imagen del diseño y la clienta lo aprueba o pide cambios desde un link. Te queda la constancia aquí.</p>'}</div>`}
-document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.proof||!t.files[0])return;proofCode=t.dataset.proof;
- try{toast('Preparando la imagen…');const d=await shrink(t.files[0],1600);proofImg=d;
-  open(`<div class="dlghead"><h2>🎨 Enviar prueba de diseño</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
-  <p class="muted" style="margin-top:0">Pedido <b>${esc(proofCode)}</b></p><img src="${d}" alt="" style="width:100%;max-height:380px;object-fit:contain;border-radius:14px;background:var(--soft)">
+ return `<div class="box" style="padding:14px;margin:12px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>🎨 Pruebas de diseño</b><label class="btn alt sm filebtn">Enviar prueba de diseño<input type="file" accept="image/*" multiple data-proof="${esc(o.code)}" hidden></label></div>
+ ${ps.length?ps.map(z=>`<div class="dline" style="margin-top:10px"><div class="prthumbs">${prImgs(z).map((u,i,L)=>`<button type="button" data-lbp="${esc(z.id)}" data-lbi="${i}" aria-label="Ver diseño ${i+1}"><img src="${esc(u)}" alt=""></button>`).join('')}</div><div class="dinfo"><b class="${PST[z.status]?.[1]||''}">${PST[z.status]?.[0]||esc(z.status)}</b><span class="small muted">Enviada ${ago(z.created_at)}${z.answered_at?' · respondió '+ago(z.answered_at):''}</span>${z.reply?`<span class="small">“${esc(z.reply)}”</span>`:''}</div></div>`).join(''):'<p class="small muted" style="margin:6px 0 0">Sube una o varias imágenes del diseño y la clienta lo aprueba o pide cambios desde un link. Te queda la constancia aquí.</p>'}</div>`}
+const prImgs=z=>{const L=Array.isArray(z&&z.imgs)?z.imgs.filter(Boolean):[];return L.length?L:(z&&z.img?[z.img]:[])};
+let proofImgs=[];
+async function proofAddFiles(files){const L=Array.from(files||[]).filter(f=>/^image\//.test(f.type)).slice(0,Math.max(0,8-proofImgs.length));if(!L.length){if(proofImgs.length>=8)toast('Máximo 8 imágenes por prueba');return}
+ toast(L.length>1?'Preparando '+L.length+' imágenes…':'Preparando la imagen…');for(const f of L){try{proofImgs.push(await shrink(f,2000))}catch(err){toast('No se pudo leer una imagen')}}}
+function prPrev(){return `<div class="prprev">${proofImgs.map((d,i)=>`<div><img src="${d}" alt="Diseño ${i+1}"><button class="x" type="button" data-prdel="${i}" aria-label="Quitar imagen ${i+1}">×</button></div>`).join('')}${proofImgs.length<8?`<label>＋<span>Agregar otra imagen</span><input type="file" accept="image/*" multiple data-proofadd hidden></label>`:''}</div><p class="small muted" style="margin:0">${proofImgs.length} ${proofImgs.length===1?'imagen':'imágenes'} · la clienta las ve todas en el mismo link y puede tocarlas para verlas en grande.</p>`}
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset)return;
+ if(t.dataset.proofadd!=null&&t.files&&t.files.length){await proofAddFiles(t.files);t.value='';const b=$('#prPrevBox');if(b)b.innerHTML=prPrev();return}
+ if(!t.dataset.proof||!t.files||!t.files.length)return;proofCode=t.dataset.proof;proofImgs=[];
+ await proofAddFiles(t.files);t.value='';if(!proofImgs.length)return;
+ open(`<div class="dlghead"><h2>🎨 Enviar prueba de diseño</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
+  <p class="muted" style="margin-top:0">Pedido <b>${esc(proofCode)}</b></p><div id="prPrevBox">${prPrev()}</div>
   <label for="prNote">Mensaje para la clienta (opcional)</label><input id="prNote" placeholder="Ej.: Esta es la versión con tu logo en dorado">
-  <button class="btn pri" type="button" id="prSend" style="width:100%;margin-top:12px">Enviar por WhatsApp para aprobar</button>`,true)}catch(err){toast('No se pudo leer la imagen')}});
-async function proofSend(){const o=S.orders.find(q=>q.code===proofCode);if(!o||!proofImg)return;const btn=$('#prSend');const note=(($('#prNote')||{}).value||'').trim().slice(0,300);btn.disabled=true;btn.textContent='Subiendo…';
+  <button class="btn pri" type="button" id="prSend" style="width:100%;margin-top:12px">Enviar por WhatsApp para aprobar</button>`,true)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-prdel]');if(!b)return;proofImgs.splice(+b.dataset.prdel,1);const x=$('#prPrevBox');if(x)x.innerHTML=prPrev();const s=$('#prSend');if(s)s.disabled=!proofImgs.length});
+async function proofSend(){const o=S.orders.find(q=>q.code===proofCode);if(!o||!proofImgs.length){toast('Agrega al menos una imagen');return}const btn=$('#prSend');const note=(($('#prNote')||{}).value||'').trim().slice(0,300);btn.disabled=true;btn.textContent='Subiendo…';
  const w=window.open('about:blank','_blank');
- try{const img=await toUrl(proofImg,'prueba-'+o.code);const token=tok();const r=await xInsert('design_proofs',{code:o.code,token,img,note,status:'pendiente'});
-  if(!r)throw 0;X.design_proofs.unshift(r);
+ try{const imgs=[];for(let k=0;k<proofImgs.length;k++){btn.textContent='Subiendo '+(k+1)+' de '+proofImgs.length+'…';imgs.push(await toUrl(proofImgs[k],'prueba-'+o.code+'-'+(k+1)))}
+  const token=tok();let r=await xInsert('design_proofs',{code:o.code,token,img:imgs[0],imgs,note,status:'pendiente'});
+  if(!r&&imgs.length===1)r=await xInsert('design_proofs',{code:o.code,token,img:imgs[0],note,status:'pendiente'});
+  if(!r)throw 0;proofImgs=[];X.design_proofs.unshift(r);
   const link=SITE+'#prueba?i='+r.id+'&t='+token;const nm=(o.name||'').split(' ')[0];
-  const msg=`Holi *${nm}* 🩷 te escribimos de Impresos y Publicidad. ¡Ya está listo el diseño de tu pedido *${o.code}*! 🎨\n\nMíralo aquí y dinos si lo apruebas o si quieres algún cambio 👇\n${link}\n\nApenas lo apruebes, pasa a impresión 💖`;
+  const msg=`Holi *${nm}* 🩷 te escribimos de Impresos y Publicidad. ¡Ya ${imgs.length>1?'están listos los diseños':'está listo el diseño'} de tu pedido *${o.code}*! 🎨\n\nMíra${imgs.length>1?'los':'lo'} aquí (toca cada imagen para verla en grande) y dinos si ${imgs.length>1?'los':'lo'} apruebas o si quieres algún cambio 👇\n${link}\n\nApenas lo apruebes, pasa a impresión 💖`;
   const u=waLink('57'+o.wa.replace(/^57/,''),msg);if(w)w.location.href=u;else openTab(u);orderDlg(o.code);toast('Prueba enviada 💖')}
- catch(err){if(w)w.close();btn.disabled=false;btn.textContent='Enviar por WhatsApp para aprobar';toast(LIVE?'No se pudo enviar. ¿Ya corriste la actualización 9 en Supabase?':'No se pudo enviar')}}
+ catch(err){if(w)w.close();btn.disabled=false;btn.textContent='Enviar por WhatsApp para aprobar';toast(LIVE?(proofImgs.length>1?'No se pudo enviar. ¿Ya corriste la actualización 18 en Supabase?':'No se pudo enviar. Revisa tu internet'):'No se pudo enviar')}}
+let PRV=[];
+let LB={L:[],i:0};
+function lbOpen(L,i){L=(L||[]).filter(Boolean);if(!L.length)return;LB={L,i:Math.max(0,Math.min(i||0,L.length-1))};let el=$('#lb');
+ if(!el){el=document.createElement('div');el.id='lb';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Imagen en grande');document.body.appendChild(el)}
+ lbDraw();document.documentElement.style.overflow='hidden';setTimeout(()=>{const x=el.querySelector('.lbx');x&&x.focus()},30)}
+function lbDraw(){const el=$('#lb');if(!el)return;const n=LB.L.length,u=LB.L[LB.i];el.classList.remove('zm');
+ el.innerHTML=`<div class="lbsc"><img src="${esc(u)}" alt="Diseño ${LB.i+1}" id="lbImg"></div><button class="lbb lbx" type="button" data-lbx aria-label="Cerrar">×</button>${n>1?`<button class="lbb lbp" type="button" data-lbgo="-1" aria-label="Anterior">‹</button><button class="lbb lbn" type="button" data-lbgo="1" aria-label="Siguiente">›</button>`:''}<div class="lbc">${n>1?(LB.i+1)+' de '+n+' · ':''}Toca la imagen para acercar${/^https?:/.test(u)?` · <a href="${esc(u)}" target="_blank" rel="noopener">Abrir original</a>`:''}</div>`}
+function lbClose(){const el=$('#lb');if(el)el.remove();document.documentElement.style.overflow=''}
+function lbGo(d){if(LB.L.length<2)return;LB.i=(LB.i+d+LB.L.length)%LB.L.length;lbDraw()}
+document.addEventListener('click',e=>{const t=e.target;
+ const v=t.closest('[data-lbv]');if(v){e.preventDefault();lbOpen(PRV,+v.dataset.lbv);return}
+ const p=t.closest('[data-lbp]');if(p){e.preventDefault();const z=X.design_proofs.find(q=>q.id===p.dataset.lbp);if(z)lbOpen(prImgs(z),+p.dataset.lbi);return}
+ if(!t.closest('#lb'))return;
+ if(t.closest('[data-lbx]')){lbClose();return}
+ const g=t.closest('[data-lbgo]');if(g){lbGo(+g.dataset.lbgo);return}
+ if(t.id==='lbImg'){const el=$('#lb');const sc=el.querySelector('.lbsc');const r=t.getBoundingClientRect();const fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;el.classList.toggle('zm');if(el.classList.contains('zm')){sc.scrollLeft=Math.max(0,t.offsetWidth*fx-sc.clientWidth/2);sc.scrollTop=Math.max(0,t.offsetHeight*fy-sc.clientHeight/2)}return}
+ if(t.closest('a'))return;if(!$('#lb').classList.contains('zm'))lbClose()},true);
+document.addEventListener('keydown',e=>{if(!$('#lb'))return;if(e.key==='Escape'){e.stopPropagation();lbClose()}if(e.key==='ArrowRight')lbGo(1);if(e.key==='ArrowLeft')lbGo(-1)},true);
+let lbX=null;document.addEventListener('touchstart',e=>{if(e.touches.length===1&&e.target.closest('#lb')&&!$('#lb').classList.contains('zm'))lbX=e.touches[0].clientX;else lbX=null},{passive:true});
+document.addEventListener('touchend',e=>{if(lbX==null)return;const dx=e.changedTouches[0].clientX-lbX;lbX=null;if(Math.abs(dx)>50)lbGo(dx<0?1:-1)},{passive:true});
+window.addEventListener('hashchange',lbClose);
 const XMEMO={},XMV={};function xLater(n,a,cb){const k=n+JSON.stringify(a);if(k in XMV){queueMicrotask(()=>cb(XMV[k]));return}(XMEMO[k]||(XMEMO[k]=xRpc(n,a).then(v=>{if(v)XMV[k]=v;else delete XMEMO[k];return v}))).then(cb)}
 function xForget(n){Object.keys(XMV).concat(Object.keys(XMEMO)).forEach(k=>{if(k.startsWith(n)){delete XMV[k];delete XMEMO[k]}})}
 function viewProof(){const q=XQ(),id=q.get('i'),t=q.get('t');
  xLater('proof_get',{p_id:id,p_token:t},async r=>{const el=$('#prBox');if(!el)return;
   if(!r){el.innerHTML='<div class="notice"><strong>Este link no es válido.</strong> Escríbenos y te lo enviamos de nuevo 🩷</div>';return}
   el.innerHTML=`<p class="muted" style="margin-top:0">Pedido <b>${esc(r.code)}</b></p>${r.note?`<p class="okmsg">${esc(r.note)}</p>`:''}
-  <figure class="prfig"><img src="${esc(r.img)}" alt="Prueba de tu diseño"></figure>
+  ${(()=>{const L=prImgs(r);PRV=L;return `${L.length>1?`<p class="small muted" style="margin:0 0 10px;text-align:center">Son <b>${L.length} imágenes</b>. Toca cada una para verla en grande 🔍</p>`:''}<div class="prgrid n${Math.min(L.length,4)}">${L.map((u,i)=>`<figure class="prfig"><button type="button" data-lbv="${i}" aria-label="Ver imagen ${i+1} en grande"><img src="${esc(u)}" alt="Prueba de tu diseño ${i+1}">${L.length>1?`<span class="prn">${i+1} de ${L.length}</span>`:''}<span class="prz">🔍 Toca para ver en grande</span></button></figure>`).join('')}</div>`})()}
   ${r.status==='pendiente'?`<div class="acts" style="justify-content:center;flex-wrap:wrap;margin-top:16px"><button class="btn pri" type="button" id="prOk" style="font-size:17px">Me encanta, apruebo ✅</button><button class="btn alt" type="button" id="prCh">Quiero cambios ✏️</button></div>
-   <div id="prChBox" hidden style="margin-top:14px"><label for="prTxt">¿Qué te gustaría cambiar?</label><textarea id="prTxt" rows="4" placeholder="Cuéntanos con detalle qué cambiar"></textarea><button class="btn pri" type="button" id="prChSend" style="width:100%;margin-top:8px">Enviar cambios</button></div>
-   <p class="small muted" style="text-align:center;margin-top:12px">Revisa bien textos, números y colores antes de aprobar: lo que apruebes es lo que imprimimos.</p>`
+   <div id="prChBox" hidden style="margin-top:14px"><label for="prTxt">¿Qué te gustaría cambiar?</label><textarea id="prTxt" rows="4" placeholder="${prImgs(r).length>1?'Dinos en cuál imagen (1, 2, 3…) y qué cambiar':'Cuéntanos con detalle qué cambiar'}"></textarea><button class="btn pri" type="button" id="prChSend" style="width:100%;margin-top:8px">Enviar cambios</button></div>
+   <p class="small muted" style="text-align:center;margin-top:12px">Revisa bien textos, números y colores${prImgs(r).length>1?' en todas las imágenes':''} antes de aprobar: lo que apruebes es lo que imprimimos.</p>`
   :`<div class="box" style="text-align:center;padding:20px;margin-top:16px"><div style="font-size:36px">${r.status==='aprobado'?'✅':'✏️'}</div><h2 style="margin:6px 0">${r.status==='aprobado'?'¡Diseño aprobado!':'Recibimos tus cambios'}</h2><p class="muted">${r.status==='aprobado'?'Tu pedido pasa a impresión 💖':'Te enviamos la nueva versión muy pronto 💖'}${r.answered_at?' · '+esc(new Date(r.answered_at).toLocaleString('es-CO',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})):''}</p>${r.reply?`<p class="small">“${esc(r.reply)}”</p>`:''}</div>`}`});
  return `<section class="band"><div class="wrap track" style="max-width:720px"><h1>Tu diseño 🎨</h1><div id="prBox"><div class="pload"><span class="spin"></span>Cargando…</div></div></div></section>`}
 async function proofAnswer(st){const q=XQ();const reply=st==='cambios'?($('#prTxt').value||'').trim():'';if(st==='cambios'&&reply.length<3){toast('Cuéntanos qué te gustaría cambiar');return}
@@ -2219,6 +2253,19 @@ function notifyNew(title,body){unseen++;document.title=`(${unseen}) ${baseTitle}
  try{if(notiOn&&'Notification' in window&&Notification.permission==='granted')new Notification(title,{body,icon:LOGO})}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){unseen=0;document.title=baseTitle}});
 setInterval(()=>{if(LIVE&&admin)refreshOrders()},45000);
+// Avisos cuando una clienta responde una prueba de diseño
+async function proofPoll(){if(!admin)return;let L=null;
+ if(LIVE){const{data,error}=await sb.from('design_proofs').select('id,code,status,reply,answered_at').not('answered_at','is',null).order('answered_at',{ascending:false}).limit(30);if(error)return;L=data}
+ else L=(XS.get().design_proofs||[]).filter(z=>z.answered_at).sort((a,b)=>b.answered_at<a.answered_at?-1:1).slice(0,30);
+ if(!L)return;let seen='';try{seen=localStorage.getItem('ip-prseen')||''}catch(e){}
+ const top=L[0]?L[0].answered_at:'';if(!seen){try{localStorage.setItem('ip-prseen',top||new Date().toISOString())}catch(e){}return}
+ const fresh=L.filter(z=>z.answered_at>seen);if(!fresh.length)return;try{localStorage.setItem('ip-prseen',top)}catch(e){}
+ const nm=z=>{const o=S.orders.find(q=>q.code===z.code);return o?(o.name||'').split(' ')[0]:''};
+ const line=z=>(z.status==='aprobado'?'✅ '+(nm(z)||'Tu clienta')+' aprobó el diseño':'✏️ '+(nm(z)||'Tu clienta')+' pidió cambios')+' · '+z.code;
+ xLoadedAt=0;loadX(true);toast(fresh.length===1?line(fresh[0]):'🎨 '+fresh.length+' clientas respondieron sus diseños');
+ notifyNew(fresh.length===1?(fresh[0].status==='aprobado'?'✅ ¡Diseño aprobado! ':'✏️ Pidió cambios · ')+fresh[0].code:'🎨 '+fresh.length+' respuestas de diseño',fresh.map(z=>line(z)+(z.reply?' — “'+String(z.reply).slice(0,80)+'”':'')).join('\n'))}
+setInterval(()=>{if(admin)proofPoll()},45000);setTimeout(()=>{if(admin)proofPoll()},4000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&admin)proofPoll()});
 // Clientas para volver a escribir
 function recontactList(){let marks={};try{marks=JSON.parse(localStorage.getItem('ip-recontact')||'{}')}catch(e){}
  const g={};S.orders.filter(o=>o.status!=='cancelado').forEach(o=>{const k=String(o.wa||'').replace(/\D/g,'').slice(-10);if(!k)return;const x=g[k]||(g[k]={wa:k,name:o.name,uid:o.uid,last:0,n:0,t:0});const d=+new Date(o.date);if(d>x.last){x.last=d;x.name=o.name;x.uid=o.uid||x.uid}x.n++;x.t+=o.total});
