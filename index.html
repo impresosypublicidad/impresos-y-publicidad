@@ -1863,7 +1863,7 @@ const PST={pendiente:['⏳ Esperando respuesta',''],aprobado:['✅ Diseño aprob
 let proofCode=null;
 function proofsHtml(o){const ps=proofsOf(o.code);
  return `<div class="box" style="padding:14px;margin:12px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>🎨 Pruebas de diseño</b><label class="btn alt sm filebtn">Enviar prueba de diseño<input type="file" accept="image/*" multiple data-proof="${esc(o.code)}" hidden></label></div>
- ${ps.length?ps.map(z=>`<div class="dline" style="margin-top:10px"><div class="prthumbs">${prImgs(z).map((u,i,L)=>`<button type="button" data-lbp="${esc(z.id)}" data-lbi="${i}" aria-label="Ver diseño ${i+1}"><img src="${esc(u)}" alt=""></button>`).join('')}</div><div class="dinfo"><b class="${PST[z.status]?.[1]||''}">${PST[z.status]?.[0]||esc(z.status)}</b><span class="small muted">Enviada ${ago(z.created_at)}${z.answered_at?' · respondió '+ago(z.answered_at):''}</span>${z.reply?`<span class="small">“${esc(z.reply)}”</span>`:''}</div></div>`).join(''):'<p class="small muted" style="margin:6px 0 0">Sube una o varias imágenes del diseño y la clienta lo aprueba o pide cambios desde un link. Te queda la constancia aquí.</p>'}</div>`}
+ ${ps.length?ps.map(z=>`<div class="dline" style="margin-top:10px"><div class="prthumbs">${prImgs(z).map((u,i,L)=>`<button type="button" data-lbp="${esc(z.id)}" data-lbi="${i}" aria-label="Ver diseño ${i+1}"><img src="${esc(u)}" alt=""></button>`).join('')}</div><div class="dinfo"><b class="${PST[z.status]?.[1]||''}">${PST[z.status]?.[0]||esc(z.status)}</b><span class="small muted">Enviada ${ago(z.created_at)}${z.answered_at?' · respondió '+ago(z.answered_at):''}</span>${z.reply?`<span class="small">“${esc(z.reply)}”</span>`:''}<span><button class="btn alt sm" type="button" data-prnote="${esc(z.id)}" style="margin-top:6px">✏️ Editar mensaje</button></span></div></div>`).join(''):'<p class="small muted" style="margin:6px 0 0">Sube una o varias imágenes del diseño y la clienta lo aprueba o pide cambios desde un link. Te queda la constancia aquí.</p>'}</div>`}
 const prImgs=z=>{const L=Array.isArray(z&&z.imgs)?z.imgs.filter(Boolean):[];return L.length?L:(z&&z.img?[z.img]:[])};
 let proofImgs=[];
 async function proofAddFiles(files){const L=Array.from(files||[]).filter(f=>/^image\//.test(f.type)).slice(0,Math.max(0,8-proofImgs.length));if(!L.length){if(proofImgs.length>=8)toast('Máximo 8 imágenes por prueba');return}
@@ -1888,6 +1888,15 @@ async function proofSend(){const o=S.orders.find(q=>q.code===proofCode);if(!o||!
   const msg=`Holi *${nm}* 🩷 te escribimos de Impresos y Publicidad. ¡Ya ${imgs.length>1?'están listos los diseños':'está listo el diseño'} de tu pedido *${o.code}*! 🎨\n\nMíra${imgs.length>1?'los':'lo'} aquí (toca cada imagen para verla en grande) y dinos si ${imgs.length>1?'los':'lo'} apruebas o si quieres algún cambio 👇\n${link}\n\nApenas lo apruebes, pasa a impresión 💖`;
   const u=waLink('57'+o.wa.replace(/^57/,''),msg);if(w)w.location.href=u;else openTab(u);orderDlg(o.code);toast('Prueba enviada 💖')}
  catch(err){if(w)w.close();btn.disabled=false;btn.textContent='Enviar por WhatsApp para aprobar';toast(LIVE?(proofImgs.length>1?'No se pudo enviar. ¿Ya corriste la actualización 18 en Supabase?':'No se pudo enviar. Revisa tu internet'):'No se pudo enviar')}}
+let prNoteId=null;
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-prnote],#prNoteSave');if(!t)return;
+ if(t.dataset.prnote){const z=X.design_proofs.find(q=>q.id===t.dataset.prnote);if(!z)return;prNoteId=z.id;const back=z.code;
+  open(`<div class="dlghead"><h2>✏️ Editar mensaje de la prueba</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
+  <p class="muted" style="margin-top:0">Pedido <b>${esc(z.code)}</b> · el enlace sigue siendo el mismo, no tienes que enviarlo otra vez.</p>
+  <label for="prNoteEd">Mensaje para la clienta</label><textarea id="prNoteEd" rows="9" maxlength="3000">${esc(z.note||'')}</textarea>
+  <button class="btn pri" type="button" id="prNoteSave" data-back="${esc(back)}" style="width:100%;margin-top:12px">Guardar mensaje</button>`,true);return}
+ const z=X.design_proofs.find(q=>q.id===prNoteId);if(!z)return;const note=(($('#prNoteEd')||{}).value||'').trim().slice(0,3000);t.disabled=true;t.textContent='Guardando…';
+ const ok=await xUpdate('design_proofs',z.id,{note});if(ok){z.note=note;xForget('proof_get');toast('Mensaje actualizado 💖 Ya lo ve completo en el mismo enlace');orderDlg(t.dataset.back)}else{t.disabled=false;t.textContent='Guardar mensaje';toast('No se pudo guardar. Inténtalo de nuevo')}});
 let PRV=[];
 let LB={L:[],i:0};
 function lbOpen(L,i){L=(L||[]).filter(Boolean);if(!L.length)return;LB={L,i:Math.max(0,Math.min(i||0,L.length-1))};let el=$('#lb');
