@@ -1875,18 +1875,20 @@ async function proofSend(){const o=S.orders.find(q=>q.code===proofCode);if(!o||!
   const msg=`Holi *${nm}* 🩷 te escribimos de Impresos y Publicidad. ¡Ya está listo el diseño de tu pedido *${o.code}*! 🎨\n\nMíralo aquí y dinos si lo apruebas o si quieres algún cambio 👇\n${link}\n\nApenas lo apruebes, pasa a impresión 💖`;
   const u=waLink('57'+o.wa.replace(/^57/,''),msg);if(w)w.location.href=u;else openTab(u);orderDlg(o.code);toast('Prueba enviada 💖')}
  catch(err){if(w)w.close();btn.disabled=false;btn.textContent='Enviar por WhatsApp para aprobar';toast(LIVE?'No se pudo enviar. ¿Ya corriste la actualización 9 en Supabase?':'No se pudo enviar')}}
+const XMEMO={},XMV={};function xLater(n,a,cb){const k=n+JSON.stringify(a);if(k in XMV){queueMicrotask(()=>cb(XMV[k]));return}(XMEMO[k]||(XMEMO[k]=xRpc(n,a).then(v=>{if(v)XMV[k]=v;else delete XMEMO[k];return v}))).then(cb)}
+function xForget(n){Object.keys(XMV).concat(Object.keys(XMEMO)).forEach(k=>{if(k.startsWith(n)){delete XMV[k];delete XMEMO[k]}})}
 function viewProof(){const q=XQ(),id=q.get('i'),t=q.get('t');
- setTimeout(async()=>{const r=await xRpc('proof_get',{p_id:id,p_token:t});const el=$('#prBox');if(!el)return;
+ xLater('proof_get',{p_id:id,p_token:t},async r=>{const el=$('#prBox');if(!el)return;
   if(!r){el.innerHTML='<div class="notice"><strong>Este link no es válido.</strong> Escríbenos y te lo enviamos de nuevo 🩷</div>';return}
   el.innerHTML=`<p class="muted" style="margin-top:0">Pedido <b>${esc(r.code)}</b></p>${r.note?`<p class="okmsg">${esc(r.note)}</p>`:''}
   <figure class="prfig"><img src="${esc(r.img)}" alt="Prueba de tu diseño"></figure>
   ${r.status==='pendiente'?`<div class="acts" style="justify-content:center;flex-wrap:wrap;margin-top:16px"><button class="btn pri" type="button" id="prOk" style="font-size:17px">Me encanta, apruebo ✅</button><button class="btn alt" type="button" id="prCh">Quiero cambios ✏️</button></div>
    <div id="prChBox" hidden style="margin-top:14px"><label for="prTxt">¿Qué te gustaría cambiar?</label><textarea id="prTxt" rows="4" placeholder="Cuéntanos con detalle qué cambiar"></textarea><button class="btn pri" type="button" id="prChSend" style="width:100%;margin-top:8px">Enviar cambios</button></div>
    <p class="small muted" style="text-align:center;margin-top:12px">Revisa bien textos, números y colores antes de aprobar: lo que apruebes es lo que imprimimos.</p>`
-  :`<div class="box" style="text-align:center;padding:20px;margin-top:16px"><div style="font-size:36px">${r.status==='aprobado'?'✅':'✏️'}</div><h2 style="margin:6px 0">${r.status==='aprobado'?'¡Diseño aprobado!':'Recibimos tus cambios'}</h2><p class="muted">${r.status==='aprobado'?'Tu pedido pasa a impresión 💖':'Te enviamos la nueva versión muy pronto 💖'}${r.answered_at?' · '+esc(new Date(r.answered_at).toLocaleString('es-CO',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})):''}</p>${r.reply?`<p class="small">“${esc(r.reply)}”</p>`:''}</div>`}`},0);
+  :`<div class="box" style="text-align:center;padding:20px;margin-top:16px"><div style="font-size:36px">${r.status==='aprobado'?'✅':'✏️'}</div><h2 style="margin:6px 0">${r.status==='aprobado'?'¡Diseño aprobado!':'Recibimos tus cambios'}</h2><p class="muted">${r.status==='aprobado'?'Tu pedido pasa a impresión 💖':'Te enviamos la nueva versión muy pronto 💖'}${r.answered_at?' · '+esc(new Date(r.answered_at).toLocaleString('es-CO',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})):''}</p>${r.reply?`<p class="small">“${esc(r.reply)}”</p>`:''}</div>`}`});
  return `<section class="band"><div class="wrap track" style="max-width:720px"><h1>Tu diseño 🎨</h1><div id="prBox"><div class="pload"><span class="spin"></span>Cargando…</div></div></div></section>`}
 async function proofAnswer(st){const q=XQ();const reply=st==='cambios'?($('#prTxt').value||'').trim():'';if(st==='cambios'&&reply.length<3){toast('Cuéntanos qué te gustaría cambiar');return}
- const ok=await xRpc('proof_answer',{p_id:q.get('i'),p_token:q.get('t'),p_status:st,p_reply:reply});if(!ok){toast('No se pudo enviar. Inténtalo de nuevo');return}render();toast(st==='aprobado'?'¡Gracias! Diseño aprobado 💖':'¡Gracias! Recibimos tus cambios 💖')}
+ const ok=await xRpc('proof_answer',{p_id:q.get('i'),p_token:q.get('t'),p_status:st,p_reply:reply});if(!ok){toast('No se pudo enviar. Inténtalo de nuevo');return}xForget('proof_get');render();toast(st==='aprobado'?'¡Gracias! Diseño aprobado 💖':'¡Gracias! Recibimos tus cambios 💖')}
 
 // --- 2) RESEÑAS
 let PUBREV=[];
@@ -1902,14 +1904,14 @@ async function askReview(code){const o=S.orders.find(q=>q.code===code);if(!o)ret
  const u=waLink('57'+o.wa.replace(/^57/,''),msg);if(w)w.location.href=u;else openTab(u);orderDlg(code);toast(again?'Reseña reenviada ⭐':'Solicitud de reseña enviada ⭐')}
 let rvPhoto=null,rvStars=5;
 function viewReview(){const q=XQ();rvPhoto=null;rvStars=5;
- setTimeout(async()=>{const r=await xRpc('review_get',{p_id:q.get('i'),p_token:q.get('t')});const el=$('#rvBox');if(!el)return;
+ xLater('review_get',{p_id:q.get('i'),p_token:q.get('t')},async r=>{const el=$('#rvBox');if(!el)return;
   if(!r){el.innerHTML='<div class="notice"><strong>Este link no es válido.</strong> Escríbenos y te lo enviamos de nuevo 🩷</div>';return}
   if(r.filled){el.innerHTML='<div class="box" style="text-align:center;padding:24px"><div style="font-size:40px">💖</div><h2>¡Gracias por tu opinión!</h2><p class="muted">Ya la recibimos.</p></div>';return}
   el.innerHTML=`<form id="rvForm"><label>¿Cómo calificas tu pedido?</label><div class="starpick" role="radiogroup">${[1,2,3,4,5].map(n=>`<button type="button" data-star="${n}" aria-label="${n} estrellas" aria-pressed="${n<=5}">★</button>`).join('')}</div>
   <label for="rvName">Tu nombre o el de tu marca</label><input id="rvName" value="${esc(r.name||'')}" maxlength="60">
   <label for="rvBody">Cuéntanos cómo te fue</label><textarea id="rvBody" rows="4" maxlength="600" required placeholder="¿Qué te gustó? ¿Cómo quedaron tus impresos?"></textarea>
   <label>Foto de tu pedido (opcional)</label><label class="btn alt filebtn" style="display:inline-block">📷 Subir foto<input type="file" accept="image/*" id="rvFile" hidden></label><div id="rvPrev"></div>
-  <p class="small muted">Tu opinión puede aparecer en nuestra página.</p><button class="btn pri" style="width:100%">Enviar mi opinión</button></form>`},0);
+  <p class="small muted">Tu opinión puede aparecer en nuestra página.</p><button class="btn pri" style="width:100%">Enviar mi opinión</button></form>`});
  return `<section class="band"><div class="wrap track" style="max-width:640px"><h1>¿Cómo te fue? ⭐</h1><div id="rvBox"><div class="pload"><span class="spin"></span>Cargando…</div></div></div></section>`}
 let RVF=false,RVP='';
 document.addEventListener('change',async e=>{if(e.target.id!=='rvP'||!e.target.files[0])return;try{RVP=await shrink(e.target.files[0],1000);RVF=true;const keep={n:$('#rvN').value,v:$('#rvV').value,b:$('#rvB').value,s:$('#rvS').value};render();$('#rvN').value=keep.n;$('#rvV').value=keep.v;$('#rvB').value=keep.b;$('#rvS').value=keep.s}catch(err){toast('No se pudo leer la foto')}});
