@@ -383,6 +383,11 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .okbtn{background:#1f9d55!important;border-color:#1f9d55!important;color:#fff!important}.oktag{border:0;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;font-size:13px;font-weight:700;color:#1f7a42;background:#e6f7ec;border-radius:99px;padding:6px 12px;white-space:nowrap}
 .dline.isdone .dinfo{opacity:.6}
 .rvvia{display:inline-block;font-size:11px;font-weight:700;color:var(--c1d);background:var(--soft);border-radius:99px;padding:2px 8px;margin:4px 0 0 6px;vertical-align:middle}
+main#app{min-height:calc(100vh - 150px)}
+.pload{display:flex;align-items:center;justify-content:center;gap:12px;min-height:340px;border-radius:20px;background:linear-gradient(110deg,#fff 30%,#fff3f8 50%,#fff 70%);background-size:200% 100%;animation:shim 1.3s linear infinite;color:var(--mut);font-weight:600}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid #ffd1e3;border-top-color:var(--c1);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes shim{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.pload,.spin{animation:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -1879,7 +1884,7 @@ function viewProof(){const q=XQ(),id=q.get('i'),t=q.get('t');
    <div id="prChBox" hidden style="margin-top:14px"><label for="prTxt">¿Qué te gustaría cambiar?</label><textarea id="prTxt" rows="4" placeholder="Cuéntanos con detalle qué cambiar"></textarea><button class="btn pri" type="button" id="prChSend" style="width:100%;margin-top:8px">Enviar cambios</button></div>
    <p class="small muted" style="text-align:center;margin-top:12px">Revisa bien textos, números y colores antes de aprobar: lo que apruebes es lo que imprimimos.</p>`
   :`<div class="box" style="text-align:center;padding:20px;margin-top:16px"><div style="font-size:36px">${r.status==='aprobado'?'✅':'✏️'}</div><h2 style="margin:6px 0">${r.status==='aprobado'?'¡Diseño aprobado!':'Recibimos tus cambios'}</h2><p class="muted">${r.status==='aprobado'?'Tu pedido pasa a impresión 💖':'Te enviamos la nueva versión muy pronto 💖'}${r.answered_at?' · '+esc(new Date(r.answered_at).toLocaleString('es-CO',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})):''}</p>${r.reply?`<p class="small">“${esc(r.reply)}”</p>`:''}</div>`}`},0);
- return `<section class="band"><div class="wrap track" style="max-width:720px"><h1>Tu diseño 🎨</h1><div id="prBox"><p class="muted">Cargando…</p></div></div></section>`}
+ return `<section class="band"><div class="wrap track" style="max-width:720px"><h1>Tu diseño 🎨</h1><div id="prBox"><div class="pload"><span class="spin"></span>Cargando…</div></div></div></section>`}
 async function proofAnswer(st){const q=XQ();const reply=st==='cambios'?($('#prTxt').value||'').trim():'';if(st==='cambios'&&reply.length<3){toast('Cuéntanos qué te gustaría cambiar');return}
  const ok=await xRpc('proof_answer',{p_id:q.get('i'),p_token:q.get('t'),p_status:st,p_reply:reply});if(!ok){toast('No se pudo enviar. Inténtalo de nuevo');return}render();toast(st==='aprobado'?'¡Gracias! Diseño aprobado 💖':'¡Gracias! Recibimos tus cambios 💖')}
 
@@ -1905,7 +1910,7 @@ function viewReview(){const q=XQ();rvPhoto=null;rvStars=5;
   <label for="rvBody">Cuéntanos cómo te fue</label><textarea id="rvBody" rows="4" maxlength="600" required placeholder="¿Qué te gustó? ¿Cómo quedaron tus impresos?"></textarea>
   <label>Foto de tu pedido (opcional)</label><label class="btn alt filebtn" style="display:inline-block">📷 Subir foto<input type="file" accept="image/*" id="rvFile" hidden></label><div id="rvPrev"></div>
   <p class="small muted">Tu opinión puede aparecer en nuestra página.</p><button class="btn pri" style="width:100%">Enviar mi opinión</button></form>`},0);
- return `<section class="band"><div class="wrap track" style="max-width:640px"><h1>¿Cómo te fue? ⭐</h1><div id="rvBox"><p class="muted">Cargando…</p></div></div></section>`}
+ return `<section class="band"><div class="wrap track" style="max-width:640px"><h1>¿Cómo te fue? ⭐</h1><div id="rvBox"><div class="pload"><span class="spin"></span>Cargando…</div></div></div></section>`}
 let RVF=false,RVP='';
 document.addEventListener('change',async e=>{if(e.target.id!=='rvP'||!e.target.files[0])return;try{RVP=await shrink(e.target.files[0],1000);RVF=true;const keep={n:$('#rvN').value,v:$('#rvV').value,b:$('#rvB').value,s:$('#rvS').value};render();$('#rvN').value=keep.n;$('#rvV').value=keep.v;$('#rvB').value=keep.b;$('#rvS').value=keep.s}catch(err){toast('No se pudo leer la foto')}});
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#rvAdd');if(!t)return;const name=$('#rvN').value.trim(),body=$('#rvB').value.trim();
@@ -2032,7 +2037,7 @@ function viewEnvForm(){const {c,t}=sfParams();
   <div class="row2"><div><label for="sfbarrio">Barrio *</label><input id="sfbarrio" value="${v('barrio')}" required></div><div><label for="sfref">Punto de referencia</label><input id="sfref" value="${v('ref')}" placeholder="Ej.: casa esquinera, portería azul"></div></div>
   <p class="small muted">Usamos estos datos solo para hacer tu envío.</p>
   <button class="btn pri" style="width:100%;margin-top:6px">Enviar mis datos</button></form>`},0);
- return `<section class="band"><div class="wrap track" style="max-width:640px"><h1 id="sfTitle">Datos para tu envío 🚚</h1><div id="sfBox"><p class="muted">Cargando…</p></div></div></section>`}
+ return `<section class="band"><div class="wrap track" style="max-width:640px"><h1 id="sfTitle">Datos para tu envío 🚚</h1><div id="sfBox"><div class="pload"><span class="spin"></span>Cargando…</div></div></div></section>`}
 document.addEventListener('submit',async e=>{if(e.target.id!=='sfForm')return;e.preventDefault();const {c,t}=sfParams();
  const g=id=>($('#'+id)?.value||'').trim();const isD=e.target.dataset.kind==='domi';const d={name:g('sfname'),cc:g('sfcc').replace(/\D/g,''),tel:g('sftel').replace(/\D/g,''),city:g('sfcity'),dep:g('sfdep'),addr:g('sfaddr'),barrio:g('sfbarrio'),ref:isD?[g('sfunit'),g('sfref')].filter(Boolean).join(' · '):g('sfref')};
  if(d.name.length<3||d.tel.length<7||d.addr.length<4||d.city.length<2||(!isD&&d.cc.length<5)||!d.barrio){toast('Revisa que todos los datos estén completos');return}
