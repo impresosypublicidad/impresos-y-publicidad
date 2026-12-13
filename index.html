@@ -1555,11 +1555,15 @@ function qCalcP(QV,C){const sh=QV.sheet==='a4'?[21,29.7]:[21.6,27.9];const g=+QV
 const SHN={cuad:'Cuadrado o rectangular',red:'Redondo',troq:'Troquelado (con forma)'};
 const SHD={cuad:'cuadrados',red:'redondos',troq:'troquelados'};
 const SLN={senc:'Sencillos (no resistentes al agua)',agua:'Resistentes al agua'};
-function qCalcS(V,C){const sh=V.sheet==='a4'?[21,29.7]:[21.6,27.9];const shape=V.shape||'cuad';const w=+V.sw||0,h=shape==='red'?w:(+V.sh||0);const g=shape==='troq'?Math.max(+C.sgap||0,0.5):(+C.sgap||0);
+function sPrice(cost,C){const f=(cost<30000?4:cost<60000?2.6:cost<150000?2:1.5)*(C.level||1);return Math.ceil(Math.max(C.smin,cost*f)/5000)*5000}
+function sGeo(V,C,shape){const sh=V.sheet==='a4'?[21,29.7]:[21.6,27.9];const w=+V.sw||0,h=(V.shape==='red'||shape==='red')?w:(+V.sh||0);const g=shape==='troq'?Math.max(+C.sgap||0,0.5):(+C.sgap||0);
  const per=fitN(sh[0]-1+g,sh[1]-1+g,w+g,h+g);const qty=Math.max(0,Math.round(+V.sqty||0));const hojas=per?Math.ceil(qty/per):0;const rep=hojas?Math.ceil(hojas*(C.waste/100)):0;const H=hojas+rep;const ship=1+(+C.envio||0)/100;
- const base=H*C.sadh*ship+H*C.tinta+H*(+C.trabajo||0)+(shape==='troq'?H*C.stroq:0);
- const opt=k=>{const cost=base+(k==='agua'?H*C.sagua*ship:0);const f=(cost<30000?4:cost<60000?2.6:cost<150000?2:1.5)*(C.level||1);return{k,cost:Math.round(cost),price:Math.ceil(Math.max(C.smin,cost*f)/5000)*5000}};
- return{C,per,hojas,rep,H,base,w,h,shape,qty,opts:['senc','agua'].map(opt)}}
+ const base=H*C.sadh*ship+H*C.tinta+H*(+C.trabajo||0)+(shape==='troq'?H*C.stroq:0);return{per,hojas,rep,H,base,w,h,qty,agua:base+H*C.sagua*ship}}
+function qCalcS(V,C){const shape=V.shape||'cuad';const P=sGeo(V,C,shape==='troq'?'cuad':shape),T=sGeo(V,C,'troq');
+ // precios siempre coherentes: resistente ≥ sencillo y troquelado ≥ normal
+ const pS=sPrice(P.base,C),pA=Math.max(sPrice(P.agua,C),pS),tS=Math.max(sPrice(T.base,C),pS),tA=Math.max(sPrice(T.agua,C),tS,pA);
+ const G=shape==='troq'?T:P;const pr=shape==='troq'?[tS,tA]:[pS,pA];
+ return{C,per:G.per,hojas:G.hojas,rep:G.rep,H:G.H,base:G.base,w:G.w,h:G.h,shape,qty:G.qty,opts:[{k:'senc',cost:Math.round(G.base),price:G.per?pr[0]:0},{k:'agua',cost:Math.round(G.agua),price:G.per?pr[1]:0}]}}
 const sSize=r=>r.shape==='red'?`${r.w} cm de diámetro`:`${r.w} × ${r.h} cm`;
 function qMsgS(r){const L=r.opts.filter(o=>QV.spick[o.k]);
  const full=r.hojas*r.per;return `Holi 🩷 te comparto los precios de ${r.qty.toLocaleString('es-CO')} stickers ${SHD[r.shape]} de ${sSize(r)}:\n\n📄 En cada pliego caben *${r.per} stickers*, así que tu pedido lleva *${r.hojas} pliego${r.hojas>1?'s':''}*.\n\n`+L.map(o=>`• ${SLN[o.k]}: ${fmt(o.price)}`).join('\n')+(full>r.qty?`\n\n✨ Como el último pliego no se llena, *por el mismo precio te podemos hacer ${full.toLocaleString('es-CO')} stickers* (${r.hojas} pliego${r.hojas>1?'s':''} completo${r.hojas>1?'s':''}).`:'')+`\n\nSe abona el 50% para agendar y el resto cuando esté listo 💖`}
