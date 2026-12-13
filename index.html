@@ -1539,11 +1539,11 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset
  if(t.id==='oDue'){const b=t.parentElement.querySelector('.duetag,.small');if(b)b.outerHTML=o.dueDate?dueTag(o):'<span class="small muted">Ponla para verla en la Agenda</span>'}if(curV==='panel')render()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('agrow'))orderDlg(e.target.dataset.cmd)});
 /* ---------- Cotizador ---------- */
-const QC0={paper:{opalina:['Opalina',340],foto:['Fotográfico grueso 280 g',950],fotov:['Fotográfico volantes',800]},lam:{mate:['Mate o brillo UV',1000],glitter:['Glitter',1875],holo:['Holográfico',1875]},corte:5000,tinta:500,waste:5,min:60000,level:1,envio:10,trabajo:300,sadh:800,sagua:1000,stroq:1500,sgap:0.3,smin:35000};
+const QC0={paper:{opalina:['Opalina',340],foto:['Fotográfico grueso 280 g',950],fotov:['Fotográfico volantes',800]},lam:{mate:['Mate o brillo UV',1000],glitter:['Glitter',1875],holo:['Holográfico',1875]},corte:5000,tinta:500,waste:5,min:60000,level:1,envio:10,trabajo:300,sadh:800,sagua:1000,stroq:1500,sgap:0.3,smin:25000,spS:4000,spA:6000,spT:2000,sd1:10,sd2:15};
 let QV={name:'Postales',w:8,h:11,qty:30,sheet:'carta',paper:'opalina',sides:1,lsides:1,gap:0,per:'',pick:{none:true,mate:true,glitter:true,holo:false},mode:'print',shape:'cuad',sw:5,sh:5,sqty:100,spick:{senc:true,agua:true}};
 const qcRow=()=>X.invoices.find(z=>z.data&&z.data.type==='qcost');
 function qc(){let l={};try{l=JSON.parse(localStorage.getItem('ip-qcost')||'{}')}catch(e){}const c=((qcRow()||{}).data||{}).qc||l;const r=JSON.parse(JSON.stringify(QC0));
- if(c.paper)Object.keys(r.paper).forEach(k=>{if(c.paper[k]!=null)r.paper[k][1]=+c.paper[k]});if(c.lam)Object.keys(r.lam).forEach(k=>{if(c.lam[k]!=null)r.lam[k][1]=+c.lam[k]});['corte','tinta','waste','min','level','envio','trabajo','sadh','sagua','stroq','sgap','smin'].forEach(k=>{if(c[k]!=null&&c[k]!=='')r[k]=+c[k]});return r}
+ if(c.paper)Object.keys(r.paper).forEach(k=>{if(c.paper[k]!=null)r.paper[k][1]=+c.paper[k]});if(c.lam)Object.keys(r.lam).forEach(k=>{if(c.lam[k]!=null)r.lam[k][1]=+c.lam[k]});['corte','tinta','waste','min','level','envio','trabajo','sadh','sagua','stroq','sgap','smin','spS','spA','spT','sd1','sd2'].forEach(k=>{if(c[k]!=null&&c[k]!=='')r[k]=+c[k]});return r}
 function fitN(W,H,w,h){if(!(w>0&&h>0))return 0;const best=(W,H,a,b)=>{let m=0;const ra=Math.floor(H/b);for(let r=0;r<=ra;r++){const n1=r*Math.floor(W/a);const rem=H-r*b;const n2=Math.floor(W/b)*Math.floor(rem/a);m=Math.max(m,n1+n2)}return m};return Math.max(best(W,H,w,h),best(W,H,h,w))}
 function qCalc(){return qCalcP(QV,qc())}
 function qCalcP(QV,C){const sh=QV.sheet==='a4'?[21,29.7]:[21.6,27.9];const g=+QV.gap||0;const per=+QV.per>0?+QV.per:fitN(sh[0]-1+g,sh[1]-1+g,(+QV.w||0)+g,(+QV.h||0)+g);
@@ -1555,13 +1555,14 @@ function qCalcP(QV,C){const sh=QV.sheet==='a4'?[21,29.7]:[21.6,27.9];const g=+QV
 const SHN={cuad:'Cuadrado o rectangular',red:'Redondo',troq:'Troquelado (con forma)'};
 const SHD={cuad:'cuadrados',red:'redondos',troq:'troquelados'};
 const SLN={senc:'Sencillos (no resistentes al agua)',agua:'Resistentes al agua'};
-function sPrice(cost,C){const f=(cost<30000?4:cost<60000?2.6:cost<150000?2:1.5)*(C.level||1);return Math.ceil(Math.max(C.smin,cost*f)/5000)*5000}
+// Precio de venta de stickers: por pliego, con descuento por volumen (del pliego 20 en adelante y del 50 en adelante)
+function sTot(n,unit,C){const a=Math.min(n,19),b=Math.max(0,Math.min(n,49)-19),c=Math.max(0,n-49);return a*unit+b*unit*(1-(+C.sd1||0)/100)+c*unit*(1-(+C.sd2||0)/100)}
+function sPrice(n,unit,cost,C){return Math.ceil(Math.max(C.smin,sTot(n,unit,C),cost*1.25)/1000)*1000}
 function sGeo(V,C,shape){const sh=V.sheet==='a4'?[21,29.7]:[21.6,27.9];const w=+V.sw||0,h=(V.shape==='red'||shape==='red')?w:(+V.sh||0);const g=shape==='troq'?Math.max(+C.sgap||0,0.5):(+C.sgap||0);
  const per=fitN(sh[0]-1+g,sh[1]-1+g,w+g,h+g);const qty=Math.max(0,Math.round(+V.sqty||0));const hojas=per?Math.ceil(qty/per):0;const rep=hojas?Math.ceil(hojas*(C.waste/100)):0;const H=hojas+rep;const ship=1+(+C.envio||0)/100;
  const base=H*C.sadh*ship+H*C.tinta+H*(+C.trabajo||0)+(shape==='troq'?H*C.stroq:0);return{per,hojas,rep,H,base,w,h,qty,agua:base+H*C.sagua*ship}}
 function qCalcS(V,C){const shape=V.shape||'cuad';const P=sGeo(V,C,shape==='troq'?'cuad':shape),T=sGeo(V,C,'troq');
- // precios siempre coherentes: resistente ≥ sencillo y troquelado ≥ normal
- const pS=sPrice(P.base,C),pA=Math.max(sPrice(P.agua,C),pS),tS=Math.max(sPrice(T.base,C),pS),tA=Math.max(sPrice(T.agua,C),tS,pA);
+ const pS=sPrice(P.hojas,C.spS,P.base,C),pA=Math.max(sPrice(P.hojas,C.spA,P.agua,C),pS),tS=Math.max(sPrice(T.hojas,C.spS+C.spT,T.base,C),pS),tA=Math.max(sPrice(T.hojas,C.spA+C.spT,T.agua,C),tS,pA);
  const G=shape==='troq'?T:P;const pr=shape==='troq'?[tS,tA]:[pS,pA];
  return{C,per:G.per,hojas:G.hojas,rep:G.rep,H:G.H,base:G.base,w:G.w,h:G.h,shape,qty:G.qty,opts:[{k:'senc',cost:Math.round(G.base),price:G.per?pr[0]:0},{k:'agua',cost:Math.round(G.agua),price:G.per?pr[1]:0}]}}
 const sSize=r=>r.shape==='red'?`${r.w} cm de diámetro`:`${r.w} × ${r.h} cm`;
@@ -1586,7 +1587,11 @@ function panelCotSticker(){const C=qc();const r=qCalcS(QV,C);
  <div><label>Papel adhesivo (hoja)</label><input type="number" min="0" data-qck="sadh" value="${C.sadh}"></div><div><label>Extra para que sea resistente al agua (lámina o vinilo, por hoja)</label><input type="number" min="0" data-qck="sagua" value="${C.sagua}"></div>
  <div><label>Extra por troquelar (corte con forma, por hoja)</label><input type="number" min="0" data-qck="stroq" value="${C.stroq}"></div><div><label>Separación entre stickers (cm)</label><input type="number" min="0" step="0.1" data-qck="sgap" value="${C.sgap}"></div>
  <div><label>Precio mínimo de stickers</label><input type="number" min="0" step="1000" data-qck="smin" value="${C.smin}"></div></div>
- <p class="small muted" style="margin:10px 0 0">La tinta, tu trabajo por hoja, el envío de materiales, las hojas de repuesto y el nivel de ganancia son los mismos de Impresión. La clienta solo ve el precio final.</p><button class="btn sm" type="button" id="qcSave" style="margin-top:10px">Guardar mis costos</button></details></div>
+ <h4 style="margin:14px 0 4px">💰 Tus precios de venta por pliego</h4><div class="row2">
+ <div><label>Pliego sencillo</label><input type="number" min="0" step="500" data-qck="spS" value="${C.spS}"></div><div><label>Pliego resistente al agua</label><input type="number" min="0" step="500" data-qck="spA" value="${C.spA}"></div>
+ <div><label>Troquelado suma por pliego</label><input type="number" min="0" step="500" data-qck="spT" value="${C.spT}"></div><div><label>Descuento del pliego 20 en adelante (%)</label><input type="number" min="0" max="60" data-qck="sd1" value="${C.sd1}"></div>
+ <div><label>Descuento del pliego 50 en adelante (%)</label><input type="number" min="0" max="60" data-qck="sd2" value="${C.sd2}"></div></div>
+ <p class="small muted" style="margin:10px 0 0">El precio de los stickers sale de tus precios por pliego (no del nivel de ganancia) y nunca baja de tu costo + 25%. La tinta, tu trabajo por hoja, el envío de materiales y las hojas de repuesto son los mismos de Impresión. La clienta solo ve el precio final.</p><button class="btn sm" type="button" id="qcSave" style="margin-top:10px">Guardar mis costos</button></details></div>
  <div class="box" id="qOut">${qOutS(r)}</div></div>`}
 const QLN={none:'Sin laminado',mate:'Con laminado mate o brillo UV',glitter:'Con laminado glitter',holo:'Con laminado holográfico'};
 function qMsg(r){const C=r.C;const pap=C.paper[QV.paper][0].replace(/ 280 g| volantes/,'').toLowerCase();const L=r.opts.filter(o=>QV.pick[o.k]);
