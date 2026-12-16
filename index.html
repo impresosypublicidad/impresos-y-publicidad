@@ -397,6 +397,12 @@ main#app{min-height:calc(100vh - 150px)}
 .pkok{display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:16px;padding:14px 16px;margin:12px 0}.pkok b{font-size:17px}
 .pkweek{display:grid;gap:6px;margin:6px 0 12px}.pkweek .pkrow{display:grid;grid-template-columns:110px 1fr 1fr;gap:8px;align-items:center}.pkweek select{padding:6px 8px}.pkweek label{margin:0;display:flex;gap:6px;align-items:center;font-weight:600}
 .pkblk{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.pkblk button{all:unset;cursor:pointer;border:1.5px solid var(--line);border-radius:12px;padding:7px 10px;font-size:13px;font-weight:600;background:#fff}.pkblk button[aria-pressed=true]{background:#ffd1e3;color:#8f2350;border-color:#d6457f;border-style:dashed;text-decoration:line-through}
+.qstep{display:flex;align-items:center;gap:8px;font-size:15px;margin:18px 0 8px;padding-top:12px;border-top:1px dashed var(--line)}.qstep span{width:24px;height:24px;border-radius:50%;background:var(--c1);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+@media(min-width:900px){#qOut{position:sticky;top:90px;align-self:start}}
+.pqsum{background:var(--soft);border-radius:18px;padding:16px 18px;margin-bottom:12px;display:flex;flex-direction:column;gap:2px}.pqbig{font-size:34px;color:var(--c1d);line-height:1.1}
+.pqholo{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:4px}.pqholo button{all:unset;cursor:pointer;border:1.5px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:600;text-align:center;background:#fff}.pqholo button .sw{width:100%;height:46px;border-radius:10px}.pqholo button[aria-checked=true]{border-color:var(--c1);background:var(--soft)}.pqholo button:disabled{opacity:.45;cursor:not-allowed}.pqholo button:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+#pq_prod{font-size:16px;font-weight:600;padding:12px}
+@media(min-width:900px){.pqres{position:sticky;top:90px;align-self:start}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -497,7 +503,7 @@ const DEF={
    note:'Si nos envías tu diseño, revisa que esté en buena calidad (PDF o PNG) y con los textos bien escritos: lo imprimimos tal cual.'},
   {id:'raspa',track:false,paperChoice:true,cat:'detalles',name:'Tarjetas raspa y gana',img:'raspa',unit:'tarjetas',desc:'Impresión a color con premios variados, sticker raspable, laminado y corte con despunte.',design:'cotiza',
    variants:[{id:'std',name:'Raspa y gana',lams:['brillo'],paper:'opalina',per:6,tiers:[[50,95000],[100,150000],[150,210000],[200,260000]]}],note:'Define antes los premios que quieres incluir (escríbelos en las notas).'},
-  {id:'fidelidad',paperChoice:true,cat:'detalles',name:'Tarjeta fidelidad',img:'fidelidad',unit:'tarjetas',desc:'Laminado glitter al frente y reverso brillo UV o mate, sticker raspable y corte con despunte.',design:30000,
+  {id:'fidelidad',paperChoice:true,cat:'detalles',name:'Tarjeta fidelidad',img:'fidelidad',unit:'tarjetas',desc:'Laminado glitter al frente y reverso brillo UV o mate. Incluyen stickers dorados o plateados para marcar. Despunte (esquinas redondeadas) opcional.',design:30000,
    variants:[{id:'std',name:'Glitter',lams:['glitter'],paper:'opalina',per:8,tiers:[[20,105000],[50,130000],[90,195000]]}],backs:[{id:'brillo',name:'Brillo UV',lam:'brillo'},{id:'mate',name:'Mate',lam:'mate'}],
    choices:[{label:'Stickers',opts:['Dorado','Plateado']}],extras:[{id:'punta',name:'Con punta redonda',price:40000}]},
   {id:'bonos',cat:'detalles',name:'Impresión de bonos regalo',img:'bonos',unit:'bonos',desc:'Tú escoges el laminado. Envía el diseño listo para impresión.',design:30000,varLabel:'Laminado',
@@ -1625,19 +1631,25 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset
  if(t.id==='oDue'){const b=t.parentElement.querySelector('.duetag,.small');if(b)b.outerHTML=o.dueDate?dueTag(o):'<span class="small muted">Ponla para verla en la Agenda</span>'}if(curV==='panel')render()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('agrow'))orderDlg(e.target.dataset.cmd)});
 /* ---------- Cotizador ---------- */
-const QC0={paper:{opalina:['Opalina',340],foto:['Fotográfico grueso 280 g',950],fotov:['Fotográfico volantes',800]},lam:{mate:['Mate o brillo UV',1000],glitter:['Glitter',1875],holo:['Holográfico',1875]},corte:5000,tinta:500,waste:5,min:60000,level:1,envio:10,trabajo:300,sadh:800,sagua:1000,stroq:1500,sgap:0.3,smin:25000,spS:4000,spA:6000,spT:2000,sd1:10,sd2:15};
-let QV={name:'Postales',w:8,h:11,qty:30,sheet:'carta',paper:'opalina',sides:1,lsides:1,gap:0,per:'',pick:{none:true,mate:true,glitter:true,holo:false},mode:'print',shape:'cuad',sw:5,sh:5,sqty:100,spick:{senc:true,agua:true}};
+const QC0={paper:{opalina:['Opalina',340],foto:['Fotográfico grueso 280 g',950],fotov:['Fotográfico volantes',800]},lam:{mate:['Mate o brillo UV',1000],glitter:['Glitter',1875],holo:['Holográfico',1875]},corte:5000,tinta:500,waste:5,min:60000,level:1,envio:10,trabajo:300,sadh:800,sagua:1000,stroq:1500,sgap:0.3,smin:25000,spS:4000,spA:6000,spT:2000,sd1:10,sd2:15,fold:40,stkPack:3000,stkQty:400};
+let QV={name:'Postales',w:8,h:11,qty:30,sheet:'carta',paper:'opalina',sides:1,lsides:1,gap:0,per:'',pick:{none:true,mate:true,glitter:true,holo:false},back:'none',cut:'recto',fold:0,mode:'print',shape:'cuad',sw:5,sh:5,sqty:100,spick:{senc:true,agua:true}};
 const qcRow=()=>X.invoices.find(z=>z.data&&z.data.type==='qcost');
 function qc(){let l={};try{l=JSON.parse(localStorage.getItem('ip-qcost')||'{}')}catch(e){}const c=((qcRow()||{}).data||{}).qc||l;const r=JSON.parse(JSON.stringify(QC0));
- if(c.paper)Object.keys(r.paper).forEach(k=>{if(c.paper[k]!=null)r.paper[k][1]=+c.paper[k]});if(c.lam)Object.keys(r.lam).forEach(k=>{if(c.lam[k]!=null)r.lam[k][1]=+c.lam[k]});['corte','tinta','waste','min','level','envio','trabajo','sadh','sagua','stroq','sgap','smin','spS','spA','spT','sd1','sd2'].forEach(k=>{if(c[k]!=null&&c[k]!=='')r[k]=+c[k]});return r}
+ if(c.paper)Object.keys(r.paper).forEach(k=>{if(c.paper[k]!=null)r.paper[k][1]=+c.paper[k]});if(c.lam)Object.keys(r.lam).forEach(k=>{if(c.lam[k]!=null)r.lam[k][1]=+c.lam[k]});['corte','tinta','waste','min','level','envio','trabajo','sadh','sagua','stroq','sgap','smin','spS','spA','spT','sd1','sd2','fold','stkPack','stkQty'].forEach(k=>{if(c[k]!=null&&c[k]!=='')r[k]=+c[k]});return r}
 function fitN(W,H,w,h){if(!(w>0&&h>0))return 0;const best=(W,H,a,b)=>{let m=0;const ra=Math.floor(H/b);for(let r=0;r<=ra;r++){const n1=r*Math.floor(W/a);const rem=H-r*b;const n2=Math.floor(W/b)*Math.floor(rem/a);m=Math.max(m,n1+n2)}return m};return Math.max(best(W,H,w,h),best(W,H,h,w))}
 function qCalc(){return qCalcP(QV,qc())}
-function qCalcP(QV,C){const sh=QV.sheet==='a4'?[21,29.7]:[21.6,27.9];const g=+QV.gap||0;const per=+QV.per>0?+QV.per:fitN(sh[0]-1+g,sh[1]-1+g,(+QV.w||0)+g,(+QV.h||0)+g);
+function qCalcP(QV,C){const sh=QV.sheet==='a4'?[21,29.7]:[21.6,27.9];const troq=QV.cut==='troq';const g=troq?Math.max(+QV.gap||0,+C.sgap||0,.5):(+QV.gap||0);let per=+QV.per>0?+QV.per:fitN(sh[0]-1+g,sh[1]-1+g,(+QV.w||0)+g,(+QV.h||0)+g);const pw=+QV.w||0,ph=+QV.h||0;if(!per&&pw>0&&ph>0&&((pw<=sh[0]&&ph<=sh[1])||(ph<=sh[0]&&pw<=sh[1])))per=1;
  const qty=Math.max(0,Math.round(+QV.qty||0));const hojas=per?Math.ceil(qty/per):0;const rep=hojas?Math.ceil(hojas*(C.waste/100)):0;const H=hojas+rep;
- const ship=1+(+C.envio||0)/100;const base=H*C.paper[QV.paper][1]*ship+H*QV.sides*C.tinta+H*(+C.trabajo||0);
- const opt=(k)=>{let cost=base,lam=0,corte=0;if(k!=='none'){lam=H*QV.lsides*C.lam[k][1]*ship;corte=k==='mate'?C.corte:0}cost+=lam+corte;
-  const f=(cost<30000?4:cost<60000?2.6:cost<150000?2:1.5)*(C.level||1);let price=Math.max(C.min,cost*f);price=Math.ceil(price/5000)*5000;return{k,cost:Math.round(cost),lam,corte,price}};
- return{C,per,hojas,rep,H,base,opts:['none','mate','glitter','holo'].map(opt)}}
+ const ship=1+(+C.envio||0)/100;const extra=(troq?H*(+C.stroq||0):0)+qty*(+QV.fold||0)*(+C.fold||0);const base=H*C.paper[QV.paper][1]*ship+H*QV.sides*C.tinta+H*(+C.trabajo||0)+extra;
+ const bsel=QV.back!=null?QV.back:(QV.lsides===2?'same':'none');
+ const opt=(k)=>{const bk=bsel==='same'?k:bsel;let cost=base,lam=0,corte=0;
+  if(k!=='none')lam+=H*C.lam[k][1]*ship;if(bk&&bk!=='none'&&C.lam[bk])lam+=H*C.lam[bk][1]*ship;
+  if(k==='mate'||bk==='mate')corte=C.corte;cost+=lam+corte;
+  const f=(cost<30000?4:cost<60000?2.6:cost<150000?2:1.5)*(C.level||1);let price=Math.max(C.min,cost*f);price=Math.ceil(price/5000)*5000;return{k,bk,cost:Math.round(cost),lam,corte,price}};
+ const opts=['none','mate','glitter','holo'].map(opt);
+ // coherencia: más laminado nunca sale más barato
+ const ord=[...opts].sort((a,b)=>a.cost-b.cost);for(let x=1;x<ord.length;x++)ord[x].price=Math.max(ord[x].price,ord[x-1].price);
+ return{C,per,hojas,rep,H,base,extra,troq,opts}}
 const SHN={cuad:'Cuadrado o rectangular',red:'Redondo',troq:'Troquelado (con forma)'};
 const SHD={cuad:'cuadrados',red:'redondos',troq:'troquelados'};
 const SLN={senc:'Sencillos (no resistentes al agua)',agua:'Resistentes al agua'};
@@ -1680,43 +1692,56 @@ function panelCotSticker(){const C=qc();const r=qCalcS(QV,C);
  <p class="small muted" style="margin:10px 0 0">El precio de los stickers sale de tus precios por pliego (no del nivel de ganancia) y nunca baja de tu costo + 25%. La tinta, tu trabajo por hoja, el envío de materiales y las hojas de repuesto son los mismos de Impresión. La clienta solo ve el precio final.</p><button class="btn sm" type="button" id="qcSave" style="margin-top:10px">Guardar mis costos</button></details></div>
  <div class="box" id="qOut">${qOutS(r)}</div></div>`}
 const QLN={none:'Sin laminado',mate:'Con laminado mate o brillo UV',glitter:'Con laminado glitter',holo:'Con laminado holográfico'};
-function qMsg(r){const C=r.C;const pap=C.paper[QV.paper][0].replace(/ 280 g| volantes/,'').toLowerCase();const L=r.opts.filter(o=>QV.pick[o.k]);
- return `Holi 🩷 te comparto los precios de ${(+QV.qty||0).toLocaleString('es-CO')} ${QV.name||'piezas'} de ${QV.w} × ${QV.h} cm en papel ${pap}, impresión a ${QV.sides===2?'ambas caras':'1 cara'}:\n\n`+L.map(o=>`• ${QLN[o.k]}${o.k!=='none'&&QV.lsides===2?' (por ambas caras)':''}: ${fmt(o.price)}`).join('\n')+`\n\nSe abona el 50% para agendar y el resto cuando esté listo 💖`}
+const QLS={none:'sin laminado',mate:'mate o brillo UV',glitter:'glitter',holo:'holográfico'};
+const QBK={none:'Sin laminado',same:'Igual que el frente',mate:'Mate o brillo UV',glitter:'Glitter',holo:'Holográfico'};
+function qLamTxt(o){const bk=o.bk;if(o.k==='none'&&(!bk||bk==='none'))return 'sin laminado';if(bk===o.k)return 'laminado '+QLS[o.k]+' por ambas caras';if(!bk||bk==='none')return 'laminado '+QLS[o.k]+' por un lado';if(o.k==='none')return 'laminado '+QLS[bk]+' solo por el reverso';return 'laminado '+QLS[o.k]+' por un lado y '+QLS[bk]+' por el otro'}
+function qExtraTxt(){const L=[];if(QV.cut==='troq')L.push('troqueladas con forma');if(+QV.fold===1)L.push('dobladas en díptico');if(+QV.fold===2)L.push('dobladas en tríptico');return L.length?', '+L.join(' y '):''}
+const qShow=r=>r.opts.filter(o=>!(o.k==='none'&&QV.back&&QV.back!=='none'&&QV.back!=='same'));
+function qMsg(r){const C=r.C;const pap=C.paper[QV.paper][0].replace(/ 280 g| volantes/,'').toLowerCase();const L=qShow(r).filter(o=>QV.pick[o.k]);
+ return `Holi 🩷 te comparto los precios de ${(+QV.qty||0).toLocaleString('es-CO')} ${(QV.name||'piezas').toLowerCase()} de ${QV.w} × ${QV.h} cm en papel ${pap}, impresión a ${QV.sides===2?'ambas caras':'1 cara'}${qExtraTxt()}:\n\n`+L.map(o=>{const t=qLamTxt(o);return `• ${t[0].toUpperCase()+t.slice(1)}: ${fmt(o.price)}`}).join('\n')+`\n\nSe abona el 50% para agendar y el resto cuando esté listo 💖`}
 function panelCotizador(){xTabLoad('invoices');return `<div class="chips seg" style="margin-bottom:14px"><button class="chip" type="button" data-qmode="print" aria-pressed="${QV.mode!=='sticker'}">🖨️ Tarjetas, postales y volantes</button><button class="chip" type="button" data-qmode="sticker" aria-pressed="${QV.mode==='sticker'}">🏷️ Stickers</button></div>`+(QV.mode==='sticker'?panelCotSticker():panelCotPrint())}
 function panelCotPrint(){const C=qc();const r=qCalc();
  const num=(id,v,lab,st)=>`<div><label for="${id}">${lab}</label><input id="${id}" data-qv="${id.slice(2)}" type="number" min="0" step="${st||1}" inputmode="decimal" value="${esc(v)}"></div>`;
+ const sel=(id,lab,cur,opts)=>`<div><label for="${id}">${lab}</label><select id="${id}" data-qv="${id.slice(2)}">${opts.map(([v,n])=>`<option value="${v}" ${String(cur)===String(v)?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`;
+ const step=(n,t)=>`<h3 class="qstep"><span>${n}</span>${t}</h3>`;
  return `<div class="invgrid"><div class="box"><h2 style="margin-top:0">🧮 Cotizador</h2><p class="muted small" style="margin-top:-6px">Calcula cuántas hojas necesitas, cuánto te cuesta y cuánto cobrar.</p>
+ ${step(1,'La pieza')}
  <label for="q_name">¿Qué es?</label><input id="q_name" data-qv="name" value="${esc(QV.name)}" placeholder="Ej.: Postales, tarjetas, volantes">
- <div class="row2">${num('q_w',QV.w,'Ancho (cm)',.1)}${num('q_h',QV.h,'Alto (cm)',.1)}${num('q_qty',QV.qty,'Cantidad')}<div><label for="q_sheet">Hoja</label><select id="q_sheet" data-qv="sheet"><option value="carta" ${QV.sheet==='carta'?'selected':''}>Carta</option><option value="a4" ${QV.sheet==='a4'?'selected':''}>A4</option></select></div></div>
- <div class="chips" style="margin:8px 0">${[['Tarjeta 9×5',9,5],['Postal 8×11',8,11],['15×10',15,10],['Volante 7×13',7,13],['Media carta',14,21.6]].map(([n,w,h])=>`<button class="chip" type="button" data-qpre="${w}x${h}">${n}</button>`).join('')}</div>
+ <div class="chips" style="margin:8px 0">${[['Tarjeta 9×5',9,5,'Tarjetas'],['Postal 8×11',8,11,'Postales'],['15×10',15,10,'Tarjetas'],['Volante 7×13',7,13,'Volantes'],['Media carta',14,21.6,'Volantes'],['Hoja carta',21.6,27.9,'Trípticos']].map(([n,w,h,nm])=>`<button class="chip" type="button" data-qname="${nm}" data-qpre="${w}x${h}" aria-pressed="${+QV.w===w&&+QV.h===h}">${n}</button>`).join('')}</div>
+ <div class="row2">${num('q_w',QV.w,'Ancho (cm)',.1)}${num('q_h',QV.h,'Alto (cm)',.1)}${num('q_qty',QV.qty,'Cantidad')}${sel('q_sheet','Hoja',QV.sheet,[['carta','Carta'],['a4','A4']])}</div>
+ ${step(2,'Papel e impresión')}
  <div class="row2"><div><label for="q_paper">Papel</label><select id="q_paper" data-qv="paper">${Object.entries(C.paper).map(([k,[n,v]])=>`<option value="${k}" ${QV.paper===k?'selected':''}>${esc(n)} · ${fmt(v)}/hoja</option>`).join('')}</select></div>
- <div><label for="q_sides">Impresión</label><select id="q_sides" data-qv="sides"><option value="1" ${QV.sides===1?'selected':''}>1 cara</option><option value="2" ${QV.sides===2?'selected':''}>Ambas caras</option></select></div>
- <div><label for="q_lsides">Laminado</label><select id="q_lsides" data-qv="lsides"><option value="1" ${QV.lsides===1?'selected':''}>1 cara</option><option value="2" ${QV.lsides===2?'selected':''}>Ambas caras</option></select></div>
+ ${sel('q_sides','Impresión',QV.sides,[[1,'1 cara'],[2,'Ambas caras']])}</div>
+ ${step(3,'Acabados')}
+ <p class="small muted" style="margin:0 0 6px">En los resultados ves cada laminado posible del <b>frente</b>. Aquí escoges qué lleva el <b>reverso</b>.</p>
+ <div class="row2">${sel('q_back','Laminado del reverso',QV.back,Object.entries(QBK))}
+ ${sel('q_cut','Corte',QV.cut,[['recto','Recto (normal)'],['troq','Troquelado (con forma)']])}
+ ${sel('q_fold','Doblado',QV.fold,[[0,'Sin doblar'],[1,'Díptico (1 doblez)'],[2,'Tríptico (2 dobleces)']])}
  ${num('q_per',QV.per,'Piezas por hoja (opcional)')}</div>
- <p class="small muted">Si dejas "piezas por hoja" vacío, lo calcula solo con márgenes de 0,5 cm.</p>
+ <p class="small muted">Si dejas "piezas por hoja" vacío, lo calcula solo${QV.cut==='troq'?' (con más espacio entre piezas por el troquelado)':' con márgenes de 0,5 cm'}.</p>
  <details class="box" style="margin:12px 0 0"><summary><b>⚙️ Mis costos</b> <span class="small muted">(cámbialos cuando suban los precios)</span></summary><div class="row2" style="margin-top:10px">
  ${Object.entries(C.paper).map(([k,[n,v]])=>`<div><label>${esc(n)} (hoja)</label><input type="number" min="0" data-qcp="${k}" value="${v}"></div>`).join('')}
  ${Object.entries(C.lam).map(([k,[n,v]])=>`<div><label>Lámina ${esc(n.toLowerCase())}</label><input type="number" min="0" data-qcl="${k}" value="${v}"></div>`).join('')}
  <div><label>Corte del laminado mate/brillo (por pedido)</label><input type="number" min="0" data-qck="corte" value="${C.corte}"></div><div><label>Tinta por cara de hoja (aprox.)</label><input type="number" min="0" data-qck="tinta" value="${C.tinta}"></div>
  <div><label>Envío de materiales desde otra ciudad (% extra sobre papel y láminas)</label><input type="number" min="0" data-qck="envio" value="${C.envio}"></div><div><label>Tu trabajo por hoja (imprimir, laminar, cortar)</label><input type="number" min="0" step="50" data-qck="trabajo" value="${C.trabajo}"></div>
- <div><label>Hojas de repuesto (%)</label><input type="number" min="0" data-qck="waste" value="${C.waste}"></div><div><label>Precio mínimo por pedido</label><input type="number" min="0" step="1000" data-qck="min" value="${C.min}"></div>
+ <div><label>Troquelado (por hoja)</label><input type="number" min="0" data-qck="stroq" value="${C.stroq}"></div><div><label>Stickers para tarjetas de fidelidad: precio del paquete</label><input type="number" min="0" step="500" data-qck="stkPack" value="${C.stkPack}"></div><div><label>Stickers para tarjetas de fidelidad: stickers por paquete</label><input type="number" min="1" data-qck="stkQty" value="${C.stkQty}"></div><div><label>Doblado (por pieza, por cada doblez)</label><input type="number" min="0" step="10" data-qck="fold" value="${C.fold}"></div><div><label>Hojas de repuesto (%)</label><input type="number" min="0" data-qck="waste" value="${C.waste}"></div><div><label>Precio mínimo por pedido</label><input type="number" min="0" step="1000" data-qck="min" value="${C.min}"></div>
  <div><label>Nivel de ganancia</label><select data-qck="level">${[[0.85,'Baja'],[1,'Normal'],[1.2,'Alta'],[1.4,'Muy alta']].map(([v,n])=>`<option value="${v}" ${+C.level===v?'selected':''}>${n}</option>`).join('')}</select></div></div>
  <p class="small muted" style="margin:10px 0 0">Todo esto se suma por dentro: la clienta solo ve el precio final, nunca el detalle.</p><button class="btn sm" type="button" id="qcSave" style="margin-top:10px">Guardar mis costos</button></details></div>
  <div class="box" id="qOut">${qOut(r)}</div></div>`}
 function qOut(r){if(!r.per)return '<p class="muted">Escribe una medida que quepa en la hoja.</p>';
- return `<div class="qstat"><div><span>Por hoja</span><b>${r.per}</b></div><div><span>Hojas</span><b>${r.hojas}</b><small>+${r.rep} de repuesto</small></div><div><span>Papel, tinta y trabajo</span><b>${fmt(Math.round(r.base))}</b></div></div>
- <table class="qtab"><thead><tr><th></th><th>Opción</th><th>Te cuesta</th><th>Cobrar</th><th></th></tr></thead><tbody>${r.opts.map(o=>`<tr><td><input type="checkbox" data-qpick="${o.k}" ${QV.pick[o.k]?'checked':''} aria-label="Incluir en el mensaje"></td><td>${(t=>t[0].toUpperCase()+t.slice(1))(QLN[o.k].replace('Con laminado ',''))}${o.corte?'<br><small class="muted">incluye corte '+fmt(o.corte)+'</small>':''}</td><td>${fmt(o.cost)}<br><small class="muted">${fmt(Math.round(o.cost/Math.max(1,+QV.qty||1)))} c/u</small></td><td><b>${fmt(o.price)}</b><br><small class="muted">${fmt(Math.round(o.price/Math.max(1,+QV.qty||1)))} c/u</small></td><td><button class="btn alt sm" type="button" data-qinv="${o.k}" title="Hacer cotización en PDF">🧾</button></td></tr>`).join('')}</tbody></table>
+ return `<div class="qstat"><div><span>Por hoja</span><b>${r.per}</b></div><div><span>Hojas</span><b>${r.hojas}</b><small>+${r.rep} de repuesto</small></div><div><span>Papel, tinta y trabajo</span><b>${fmt(Math.round(r.base))}</b>${r.extra?`<small>incluye ${r.troq?'troquelado':''}${r.troq&&+QV.fold?' y ':''}${+QV.fold?'doblado':''}</small>`:''}</div></div>
+ <table class="qtab"><thead><tr><th></th><th>Opción</th><th>Te cuesta</th><th>Cobrar</th><th></th></tr></thead><tbody>${qShow(r).map(o=>`<tr><td><input type="checkbox" data-qpick="${o.k}" ${QV.pick[o.k]?'checked':''} aria-label="Incluir en el mensaje"></td><td>${(t=>t[0].toUpperCase()+t.slice(1))(qLamTxt(o).replace(/^laminado /,''))}${o.corte?'<br><small class="muted">incluye corte '+fmt(o.corte)+'</small>':''}</td><td>${fmt(o.cost)}<br><small class="muted">${fmt(Math.round(o.cost/Math.max(1,+QV.qty||1)))} c/u</small></td><td><b>${fmt(o.price)}</b><br><small class="muted">${fmt(Math.round(o.price/Math.max(1,+QV.qty||1)))} c/u</small></td><td><button class="btn alt sm" type="button" data-qinv="${o.k}" title="Hacer cotización en PDF">🧾</button></td></tr>`).join('')}</tbody></table>
  <p class="small muted">El precio sugerido ya incluye papel, tinta, laminado, corte, envío de materiales, tu trabajo y tu ganancia, y nunca baja del mínimo. Ajústalo a tu criterio.</p>
  <label>Mensaje para la clienta (con las opciones marcadas)</label><textarea id="qMsgT" rows="8">${esc(qMsg(r))}</textarea>
  <div class="acts" style="flex-wrap:wrap"><button class="btn pri" type="button" id="qCopy">Copiar mensaje</button></div>`}
 function qRefresh(){const el=$('#qOut');if(el)el.innerHTML=QV.mode==='sticker'?qOutS(qCalcS(QV,qc())):qOut(qCalc())}
 const qInput=e=>{const t=e.target;if(curV!=='panel'||tab!=='cotizador')return;
- if(t.dataset.qv){const k=t.dataset.qv;QV[k]=['sides','lsides'].includes(k)?+t.value:['w','h','qty','gap','sw','sh','sqty'].includes(k)?(t.value===''?'':+t.value):t.value;qRefresh()}
+ if(t.dataset.qv){const k=t.dataset.qv;QV[k]=['sides','lsides','fold'].includes(k)?+t.value:['w','h','qty','gap','sw','sh','sqty'].includes(k)?(t.value===''?'':+t.value):t.value;qRefresh()}
  else if(t.dataset.qspick){QV.spick[t.dataset.qspick]=t.checked;const m=$('#qMsgT');if(m)m.value=qMsgS(qCalcS(QV,qc()))}
  else if(t.dataset.qpick){QV.pick[t.dataset.qpick]=t.checked;const m=$('#qMsgT');if(m)m.value=qMsg(qCalc())}};
 document.addEventListener('input',qInput);document.addEventListener('change',qInput);
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('button');if(!t||curV!=='panel'||tab!=='cotizador')return;
- if(t.dataset.qpre){const[w,h]=t.dataset.qpre.split('x').map(Number);QV.w=w;QV.h=h;QV.per='';render()}
+ if(t.dataset.qpre){const[w,h]=t.dataset.qpre.split('x').map(Number);QV.w=w;QV.h=h;QV.per='';if(t.dataset.qname)QV.name=t.dataset.qname;render()}
  if(t.dataset.qmode){QV.mode=t.dataset.qmode;render()}
  if(t.dataset.qshape){QV.shape=t.dataset.qshape;if(QV.shape==='red')QV.sh=QV.sw;render()}
  if(t.dataset.qspre){QV.sw=QV.sh=+t.dataset.qspre;render()}
@@ -1725,7 +1750,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   FV.cur=v;FV.dirty=true;tab='fact';render();scrollTo(0,0);setTimeout(invRedraw,60)}
  if(t.id==='qCopy'){const v=$('#qMsgT').value;try{await navigator.clipboard.writeText(v);toast('Mensaje copiado 💖')}catch(err){$('#qMsgT').select();toast('Selecciona y copia el mensaje')}}
  if(t.dataset.qinv){const r=qCalc();const o=r.opts.find(x=>x.k===t.dataset.qinv);const C=r.C;const v=invNew('cotizacion');
-  v.data.rows=[{s:QV.name||'Impresión',d:`${(+QV.qty||0).toLocaleString('es-CO')} unidades · ${QV.w} × ${QV.h} cm · ${C.paper[QV.paper][0]} · ${QV.sides===2?'ambas caras':'1 cara'} · ${QLN[o.k].replace('Con laminado ','laminado ')}${o.k!=='none'&&QV.lsides===2?' (ambas caras)':''}`,t:'',p:o.price}];
+  v.data.rows=[{s:QV.name||'Impresión',d:`${(+QV.qty||0).toLocaleString('es-CO')} unidades · ${QV.w} × ${QV.h} cm · ${C.paper[QV.paper][0]} · ${QV.sides===2?'ambas caras':'1 cara'} · ${qLamTxt(o)}${qExtraTxt()}`,t:'',p:o.price}];
   FV.cur=v;FV.dirty=true;tab='fact';render();scrollTo(0,0);setTimeout(invRedraw,60)}
  if(t.id==='qcSave'){let old={};try{old=JSON.parse(JSON.stringify(((qcRow()||{}).data||{}).qc||JSON.parse(localStorage.getItem('ip-qcost')||'{}')))}catch(err){}const c=Object.assign({},old,{paper:Object.assign({},old.paper||{}),lam:Object.assign({},old.lam||{})});document.querySelectorAll('[data-qcp]').forEach(i=>c.paper[i.dataset.qcp]=+i.value||0);document.querySelectorAll('[data-qcl]').forEach(i=>c.lam[i.dataset.qcl]=+i.value||0);document.querySelectorAll('[data-qck]').forEach(i=>c[i.dataset.qck]=+i.value||0);
   try{localStorage.setItem('ip-qcost',JSON.stringify(c))}catch(err){}const row=qcRow();let ok=row?await xUpdate('invoices',row.id,{data:{type:'qcost',qc:c}}):await xInsert('invoices',{data:{type:'qcost',qc:c}});
@@ -1978,20 +2003,58 @@ document.addEventListener('input',e=>{if(e.target.id!=='hqs')return;const v=e.ta
 document.addEventListener('submit',e=>{if(e.target.id!=='hsF')return;e.preventDefault();QS=$('#hqs').value;location.hash='#catalogo'});
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-hsall]')){QS=($('#hqs')||{}).value||''}});
 // cotizador público
-let PQ={name:'',w:8,h:11,qty:30,sheet:'carta',paper:'opalina',sides:1,lsides:1,sel:'none',mode:'print',shape:'cuad',sw:5,sh:5,sqty:100},PQR=null,PQT=0,PQN=0;
+let PQ={name:'',prod:'',other:'',punta:false,stkc:'Dorado',lam:'none',front:'mate',back:'mate',holo:'',w:9,h:5,qty:100,sheet:'carta',paper:'opalina',sides:1,lsides:1,sel:'none',mode:'print',shape:'cuad',sw:5,sh:5,sqty:100},PQR=null,PQT=0,PQN=0;
 const PQ_SLAB={senc:['Sencillos','No resistentes al agua · ideales para empaques y bolsas'],agua:['Resistentes al agua','Aguantan humedad, nevera y más uso']};
 const PQ_PAP={opalina:'Opalina',foto:'Fotográfico grueso',fotov:'Fotográfico delgado'};
+const PQ_PAPD={opalina:'Cartulina blanca firme, colores suaves',foto:'Más grueso, colores más vivos',fotov:'Delgado, ideal para volantes y tarjeticas'};
+const PQ_FR={mate:['Mate','Elegante y sin reflejos'],brillo:['Brillo UV','Brillante y resistente'],glitter:['Glitter','Brilla como escarcha'],holo:['Holográfico','Cambia de color con la luz']};
+const PQPROD=[
+ {id:'fidelidad',n:'Tarjetas de fidelidad',e:'💳',w:9,h:5,pap:['opalina','foto'],fr:['glitter'],sides:2},
+ {id:'holo',n:'Tarjetas holográficas',e:'🌈',w:9,h:5,pap:['opalina','foto'],fr:['holo'],sides:2},
+ {id:'glitter',n:'Tarjetas glitter',e:'✨',w:9,h:5,pap:['opalina','foto'],fr:['glitter'],sides:2},
+ {id:'present',n:'Tarjetas de presentación (mate o brillo UV)',e:'🪪',w:9,h:5,pap:['opalina','foto'],fr:['mate','brillo'],sides:2},
+ {id:'bonos',n:'Bonos de regalo',e:'🎁',w:10,h:6.5,pap:['opalina','foto'],fr:['mate','brillo','glitter','holo'],none:true},
+ {id:'postales',n:'Postales',e:'💌',w:8,h:11,pap:['opalina','foto'],fr:['mate','brillo','glitter','holo'],none:true},
+ {id:'agradecimiento',n:'Tarjetas de agradecimiento',e:'🩷',w:10,h:13,pap:['fotov'],fr:[]},
+ {id:'volantes',n:'Volantes',e:'📄',w:7,h:13,pap:['fotov'],fr:[]},
+ {id:'stickers',n:'Stickers',e:'🏷️',sticker:true},
+ {id:'otro',n:'Otro (escríbelo)',e:'📝',w:9,h:5,pap:['opalina','foto','fotov'],fr:['mate','brillo','glitter','holo'],none:true}];
+const pqT=()=>PQPROD.find(x=>x.id===PQ.prod);
+function pqSetProd(id){const t=PQPROD.find(x=>x.id===id);PQ.prod=id;PQR=null;PQ.punta=false;if(!t)return;if(t.sticker){PQ.mode='sticker';PQ.sel='senc';return}
+ PQ.mode='print';PQ.w=t.w;PQ.h=t.h;if(!t.pap.includes(PQ.paper))PQ.paper=t.pap[0];PQ.sides=t.sides||1;PQ.front=t.fr[0]||'mate';
+ PQ.lam=!t.fr.length?'none':t.none?'none':(PQ.sides===2?'both':'one');PQ.back='mate';if(t.fr.includes('holo')&&!PQ.holo)PQ.holo=(holos()[0]||{}).id||''}
+// Precio de los productos del catálogo: parte de tus precios publicados, rebaja por volumen y nunca baja de tu costo (lo controla Supabase)
+const PQA={fidelidad:()=>['fidelidad'],holo:()=>['holografico'],glitter:()=>['glitter'],bonos:()=>['bonos',PQ.front==='brillo'?'brillo':PQ.front],present:()=>['presentacion',PQ.front==='mate'?'mate':'uv'],agradecimiento:()=>['agradecimiento-diseno']};
+function pqAnchor(){const t=pqT();const f=PQA[PQ.prod];if(!t||!f)return null;const[pid,vid]=f();const p=prod(pid);if(!p)return null;const v=(vid&&p.variants.find(x=>x.id===vid))||p.variants[0];if(!v||!v.tiers||!v.tiers.length)return null;
+ const T=[...v.tiers].sort((a,b)=>a[0]-b[0]);const q=Math.max(1,Math.round(+PQ.qty||0));let tot,min=0,cap=0;const ext=q>T[T.length-1][0];
+ if(q<=T[0][0]){tot=T[0][1];if(q<T[0][0])min=T[0][0]}
+ else if(q>=T[T.length-1][0]){const L=T[T.length-1];tot=L[1]*Math.pow(q/L[0],.75);cap=q*L[1]/L[0]}
+ else{for(let i=1;i<T.length;i++)if(q<=T[i][0]){const a=T[i-1],b=T[i];tot=a[1]+(b[1]-a[1])*(q-a[0])/(b[0]-a[0]);break}}
+ const sh=[20.6,26.9],stdN=fitN(sh[0],sh[1],t.w,t.h),n=fitN(sh[0],sh[1],+PQ.w||0,+PQ.h||0);if(!n)return null;const raw=tot;tot*=Math.max(.6,stdN/n);
+ if(PQ.paper==='foto')tot=Math.max(tot*1.12,tot+(+S.photoExtra||0));
+ if(PQ.lam==='both'&&PQ.back==='same')tot+=Math.max(35000,tot*.2);if(cap)cap*=tot/raw;
+ return{price:Math.ceil(tot/1000)*1000,cap:Math.ceil(cap/1000)*1000,min,ext,per:v.per?Math.max(1,Math.floor(n*v.per/stdN)):0,stk:PQ.prod==='fidelidad'}}
+const pqExtra=()=>PQ.prod==='fidelidad'&&PQ.punta?40000:0;
+const pqEng=()=>({k:PQ.lam==='none'?'none':(PQ.front==='brillo'?'mate':PQ.front),b:PQ.lam!=='both'?'none':PQ.back==='same'?'same':'mate'});
+const pqHoloN=()=>{const m=mat(PQ.holo);return m?(m.short||m.name).toLowerCase():''};
+function pqLamTxt(){if(PQ.lam==='none')return 'sin laminado';const fr=PQ_FR[PQ.front][0].toLowerCase()+(PQ.front==='holo'&&pqHoloN()?' ('+pqHoloN()+')':'');
+ if(PQ.lam==='one')return 'laminado '+fr+' por la cara principal';const bk=PQ.back==='same'?fr:PQ_FR[PQ.back][0].toLowerCase();return PQ.back==='same'?'laminado '+fr+' por ambas caras':'laminado '+fr+' por la cara principal y '+bk+' por el reverso'}
 const PQ_LAM={none:['Sin laminado','Acabado natural'],mate:['Mate o brillo UV','Más resistente y elegante'],glitter:['Glitter','Brilla como escarcha'],holo:['Holográfico','Cambia de color con la luz']};
-function pqParams(){if(PQ.mode==='sticker'){const w=+PQ.sw||0;return{kind:'sticker',shape:PQ.shape,w,h:PQ.shape==='red'?w:(+PQ.sh||0),qty:Math.max(0,Math.round(+PQ.sqty||0)),sheet:'carta'}}return{w:+PQ.w||0,h:+PQ.h||0,qty:Math.max(0,Math.round(+PQ.qty||0)),sheet:PQ.sheet,paper:PQ.paper,sides:PQ.sides,lsides:PQ.lsides}}
+function pqParams(){if(PQ.mode==='sticker'){const w=+PQ.sw||0;return{kind:'sticker',shape:PQ.shape,w,h:PQ.shape==='red'?w:(+PQ.sh||0),qty:Math.max(0,Math.round(+PQ.sqty||0)),sheet:'carta'}}const E=pqEng();const A=pqAnchor();const o={w:+PQ.w||0,h:+PQ.h||0,qty:Math.max(0,Math.round(+PQ.qty||0)),sheet:PQ.sheet,paper:PQ.paper,sides:PQ.sides,lsides:E.b==='none'?1:2,back:E.b};if(A){o.anchor=A.price;if(A.stk)o.stk=1;if(A.ext){o.floor=1;o.cap=A.cap}if(A.per)o.per=A.per}return o}
 async function pqFetch(){const n=++PQN;const P=pqParams();let r=null;
  if(!(P.w>0&&P.h>0&&P.qty>0))r={err:'Escribe la medida y la cantidad.'};else if(P.qty>(P.kind==='sticker'?20000:5000))r={err:'Para más de '+(P.kind==='sticker'?'20.000':'5.000')+' unidades escríbenos y te damos un precio especial.'};
  else if(LIVE){try{const{data,error}=await sb.rpc('public_quote',{p:P});if(!error&&data)r=data}catch(e){}if(!r)r={err:'No pudimos calcular el precio en este momento. Escríbenos y te cotizamos.'}}
- else{const x=P.kind==='sticker'?qCalcS({sheet:'carta',shape:P.shape,sw:P.w,sh:P.h,sqty:P.qty},qc()):qCalcP({...P,gap:0,per:''},qc());r={per:x.per,hojas:x.hojas,opts:x.opts.map(o=>({k:o.k,price:o.price}))}}
+ else{const x=P.kind==='sticker'?qCalcS({sheet:'carta',shape:P.shape,sw:P.w,sh:P.h,sqty:P.qty},qc()):qCalcP({...P,gap:0,per:P.per||'',cut:'recto',fold:0},qc());const C0=qc();const stc=P.stk?P.qty*(+C0.stkPack||0)/Math.max(1,+C0.stkQty||1):0;r={per:x.per,hojas:x.hojas,opts:x.opts.map(o=>({k:o.k,price:P.anchor?(P.floor?Math.max(P.anchor,Math.min(Math.ceil((o.cost+stc)*1.25/1000)*1000,P.cap||Infinity)):P.anchor):o.price}))}}
  if(r&&!r.err&&!r.per)r={err:'Esa medida es más grande que la hoja. Escríbenos y la cotizamos.'};if(n!==PQN)return;PQR=r;const el=$('#pqOut');if(el)el.innerHTML=pqOut()}
 function pqQueue(){clearTimeout(PQT);const el=$('#pqOut');if(el)el.classList.add('busy');PQT=setTimeout(()=>pqFetch().then(()=>{const o=$('#pqOut');if(o)o.classList.remove('busy')}),350)}
-function pqDesc(k){if(PQ.mode==='sticker'){const w=+PQ.sw||0;return `forma ${PQ.shape==='troq'?'troquelada (con la forma de mi diseño)':PQ.shape==='red'?'redonda':'cuadrada o rectangular'} · ${PQ.shape==='red'?w+' cm de diámetro':w+' × '+(+PQ.sh||0)+' cm'} · ${k==='agua'?'resistentes al agua':'sencillos (no resistentes al agua)'}`}return `${PQ.w} × ${PQ.h} cm · ${PQ_PAP[PQ.paper]} · impresión ${PQ.sides===2?'a ambas caras':'a 1 cara'} · ${k==='none'?'sin laminado':'laminado '+PQ_LAM[k][0].toLowerCase()+(PQ.lsides===2?' por ambas caras':'')}`}
+const pqName=()=>{const t=pqT();return t?(t.id==='otro'?((PQ.other||'').trim()||'Impresión a mi medida'):t.n):'Impresión a mi medida'};
+function pqDesc(k){if(PQ.mode==='sticker'){const w=+PQ.sw||0;return `forma ${PQ.shape==='troq'?'troquelada (con la forma de mi diseño)':PQ.shape==='red'?'redonda':'cuadrada o rectangular'} · ${PQ.shape==='red'?w+' cm de diámetro':w+' × '+(+PQ.sh||0)+' cm'} · ${k==='agua'?'resistentes al agua':'sencillos (no resistentes al agua)'}`}return `${PQ.w} × ${PQ.h} cm · papel ${PQ_PAP[PQ.paper].toLowerCase()} · impresión ${PQ.sides===2?'a ambas caras':'a 1 cara'} · ${pqLamTxt()}${PQ.prod==='fidelidad'?' · con stickers '+PQ.stkc.toLowerCase()+'s'+(PQ.punta?' y despunte':''):''}`}
 function pqOut(){const r=PQR;if(!r)return '<p class="muted">Calculando…</p>';if(r.err)return `<p class="muted">${esc(r.err)}</p><a class="btn alt" href="${esc(waLink(S.wa,'Holi 🩷 quiero cotizar una impresión a mi medida'))}" target="_blank" rel="noopener">Escribir por WhatsApp</a>`;
- const ST=PQ.mode==='sticker';const LB=ST?PQ_SLAB:PQ_LAM;const q=(ST?+PQ.sqty:+PQ.qty)||1;const opts=(r.opts||[]).filter(o=>LB[o.k]&&(o.k!=='holo'||holos().length));if(!opts.some(o=>o.k===PQ.sel))PQ.sel=opts[0]?.k||'none';
+ const ST=PQ.mode==='sticker';if(!ST){const q=+PQ.qty||1;const k=pqEng().k;const o0=(r.opts||[]).find(x=>x.k===k);if(!o0)return '<p class="muted">Calculando…</p>';PQ.sel=k;const o={...o0,price:o0.price+pqExtra()};const A=pqAnchor();
+  return `<div class="pqsum"><span class="small muted">${esc(pqName())} · ${q.toLocaleString('es-CO')} unidades</span><b class="pqbig">${fmt(o.price)}</b><span class="small">Te sale cada una a <b>${fmt(Math.round(o.price/q))}</b></span>${A&&A.min?`<span class="small">El pedido mínimo es de <b>${A.min}</b>: ese es el precio desde ${A.min} unidades.</span>`:''}${PQ.prod==='fidelidad'?`<span class="small">✅ Incluye los stickers ${PQ.stkc.toLowerCase()}s para marcar${PQ.punta?' y el despunte':''}.</span>`:''}<p class="small muted" style="margin:8px 0 0">${esc(pqDesc(k))}</p></div>
+  ${PQ.prod==='volantes'&&q>=500?`<p class="notice small">📄 Para 1.000 volantes o más tenemos <b>precio especial</b> desde ${fmt(130000)}. <a href="#p-volantes">Míralo en el catálogo</a></p>`:''}<p class="small muted">Si necesitas que te hagamos el diseño, tiene un valor adicional. Te confirmamos todo por WhatsApp antes de imprimir.</p>
+  <div class="acts" style="flex-wrap:wrap;justify-content:flex-start"><button class="btn pri" type="button" id="pqWa">Pedir por WhatsApp</button><button class="btn alt" type="button" id="pqLead">📲 Envíame esta cotización</button></div>`}
+ const LB=ST?PQ_SLAB:PQ_LAM;const q=(ST?+PQ.sqty:+PQ.qty)||1;const opts=(r.opts||[]).filter(o=>LB[o.k]&&(o.k!=='holo'||holos().length));if(!opts.some(o=>o.k===PQ.sel))PQ.sel=opts[0]?.k||'none';
  const full=ST&&r.per&&r.hojas?r.per*r.hojas:0;return `${ST&&r.per?`<div class="qstat" style="grid-template-columns:repeat(2,1fr)"><div><span>Caben por pliego</span><b>${r.per} stickers</b></div><div><span>Tu pedido lleva</span><b>${r.hojas} pliego${r.hojas>1?'s':''}</b></div></div>${full>q?`<p class="small" style="background:#fff0f6;border-radius:12px;padding:8px 12px;margin:0 0 12px">✨ <b>Por el mismo precio te salen ${full.toLocaleString('es-CO')} stickers</b> (${r.hojas} pliego${r.hojas>1?'s':''} completo${r.hojas>1?'s':''}). <button class="linkbtn" type="button" data-pqfull="${full}">Cambiar a ${full.toLocaleString('es-CO')}</button></p>`:''}`:''}<div class="pqopts" role="radiogroup" aria-label="Acabado">${opts.map(o=>`<button type="button" class="pqopt" role="radio" aria-checked="${PQ.sel===o.k}" data-pqsel="${o.k}"><b>${LB[o.k][0]}</b><small>${LB[o.k][1]}</small><span class="pqp">${fmt(o.price)}</span><small>${fmt(Math.round(o.price/q))} c/u</small></button>`).join('')}</div>
  <p class="small muted">${ST?`Precio para ${q.toLocaleString('es-CO')} stickers ${SHD[PQ.shape]}. ${PQ.shape!=='troq'?'Cuadrados y redondos tienen el mismo precio. ':''}`:`Precio de impresión para ${q.toLocaleString('es-CO')} unidades.`} Si necesitas que te hagamos el diseño, tiene un valor adicional. Te confirmamos todo por WhatsApp antes de imprimir.</p>
  <div class="acts" style="flex-wrap:wrap;justify-content:flex-start"><button class="btn pri" type="button" id="pqWa">Pedir por WhatsApp</button><button class="btn alt" type="button" id="pqLead">📲 Envíame esta cotización</button></div>`}
@@ -1999,28 +2062,47 @@ function pqStickerForm(num){return `<label>Forma</label><div class="pqopts" styl
  ${PQ.shape==='troq'?'<p class="small muted" style="margin:-4px 0 10px">✂️ Troquelado es cortado con la forma de tu logo o diseño. Pon el ancho y el alto que ocupa la forma.</p>':''}
  <label>Medidas rápidas</label><div class="chips" style="margin:4px 0 6px">${[3,4,5,6,8,10].map(n=>`<button class="chip" type="button" data-pqspre="${n}" aria-pressed="${+PQ.sw===n&&(PQ.shape==='red'||+PQ.sh===n)}">${n} cm</button>`).join('')}</div>
  <div class="row2">${PQ.shape==='red'?num('sw','Diámetro (cm)',.1):num('sw','Ancho (cm)',.1)+num('sh','Alto (cm)',.1)}${num('sqty','Cantidad de stickers')}</div>`}
-function viewPubCot(){setTimeout(()=>{if(!PQR)pqFetch()},0);if(!admin)trk('cotizador');
+function viewPubCot(){if(!PQ.prod)pqSetProd('fidelidad');setTimeout(()=>{if(!PQR)pqFetch()},0);if(!admin)trk('cotizador');
  const num=(k,lab,st)=>`<div><label for="pq_${k}">${lab}</label><input id="pq_${k}" data-pq="${k}" type="number" min="0" step="${st||1}" inputmode="decimal" value="${esc(PQ[k])}"></div>`;
- return `<section class="band"><div class="wrap"><h1>📐 Cotiza a tu medida</h1><p class="muted">Tarjetas, postales, volantes o lo que necesites: escoge la medida, la cantidad y el acabado, y mira el precio al instante.</p>
- <div class="chips seg" style="margin:6px 0 14px"><button class="chip" type="button" data-pqmode="print" aria-pressed="${PQ.mode!=='sticker'}">🖨️ Tarjetas, postales y volantes</button><button class="chip" type="button" data-pqmode="sticker" aria-pressed="${PQ.mode==='sticker'}">🏷️ Stickers</button></div>
- <div class="invgrid pqgrid"><div class="box">${PQ.mode==='sticker'?pqStickerForm(num):`<label for="pq_name">¿Qué necesitas? <span class="muted small">(opcional)</span></label><input id="pq_name" data-pq="name" value="${esc(PQ.name)}" placeholder="Ej.: postales, tarjetas, volantes">
- <label style="margin-top:12px">Medidas rápidas</label><div class="chips" style="margin:4px 0 6px">${[['Tarjeta 9×5',9,5],['Postal 8×11',8,11],['Postal 15×10',15,10],['Volante 7×13',7,13],['Media carta',14,21.6]].map(([n,w,h])=>`<button class="chip" type="button" data-pqpre="${w}x${h}" aria-pressed="${+PQ.w===w&&+PQ.h===h}">${n}</button>`).join('')}</div>
- <div class="row2">${num('w','Ancho (cm)',.1)}${num('h','Alto (cm)',.1)}${num('qty','Cantidad')}<div><label for="pq_paper">Papel</label><select id="pq_paper" data-pq="paper">${Object.entries(PQ_PAP).map(([k,n])=>`<option value="${k}" ${PQ.paper===k?'selected':''}>${n}</option>`).join('')}</select></div>
- <div><label for="pq_sides">Impresión</label><select id="pq_sides" data-pq="sides"><option value="1" ${PQ.sides===1?'selected':''}>A 1 cara</option><option value="2" ${PQ.sides===2?'selected':''}>A ambas caras</option></select></div>
- <div><label for="pq_lsides">Laminado</label><select id="pq_lsides" data-pq="lsides"><option value="1" ${PQ.lsides===1?'selected':''}>Por 1 cara</option><option value="2" ${PQ.lsides===2?'selected':''}>Por ambas caras</option></select></div></div>`}</div>
- <div class="box"><h3 style="margin-top:0">${PQ.mode==='sticker'?'Escoge tu tipo de sticker':'Escoge tu acabado'}</h3><div id="pqOut">${pqOut()}</div></div></div>
+ const t=pqT();const chip=(attr,v,cur,lab,sub,extra)=>`<button type="button" class="pqopt" role="radio" aria-checked="${cur===v}" data-${attr}="${v}">${extra||''}<b>${lab}</b>${sub?`<small>${sub}</small>`:''}</button>`;
+ const step=(n,tt)=>`<h3 class="qstep"><span>${n}</span>${tt}</h3>`;
+ let form='';
+ if(t&&t.sticker)form=pqStickerForm(num);
+ else if(t){const lamOK=t.fr.length>0;let n=2;
+  form=`${t.id==='otro'?`<label for="pq_other">¿Qué es?</label><input id="pq_other" data-pq="other" value="${esc(PQ.other)}" placeholder="Ej.: separadores, etiquetas, menús…">`:''}
+  ${step(n++,'Medida y cantidad')}<div class="row2">${num('w','Ancho (cm)',.1)}${num('h','Alto (cm)',.1)}${num('qty','Cantidad')}</div>
+  ${step(n++,'Papel e impresión')}<div class="pqopts" role="radiogroup" aria-label="Papel" style="grid-template-columns:repeat(${t.pap.length},1fr)">${t.pap.map(p=>chip('pqpap',p,PQ.paper,PQ_PAP[p],PQ_PAPD[p])).join('')}</div>
+  <div class="pqopts" role="radiogroup" aria-label="Impresión" style="grid-template-columns:repeat(2,1fr);margin-top:8px">${chip('pqsides','1',String(PQ.sides),'Impresión a 1 cara','')}${chip('pqsides','2',String(PQ.sides),'Impresión a ambas caras','')}</div>
+  ${lamOK?`${step(n++,'Laminado')}<div class="pqopts" role="radiogroup" aria-label="Laminado" style="grid-template-columns:repeat(${(t.none?1:0)+(PQ.sides===2?2:1)},1fr)">${t.none?chip('pqlam','none',PQ.lam,'Sin laminado','Acabado natural'):''}${chip('pqlam','one',PQ.lam,PQ.sides===2?'Solo cara principal':'Con laminado','')}${PQ.sides===2?chip('pqlam','both',PQ.lam,'Por ambas caras',''):''}</div>
+   ${PQ.lam!=='none'?`<label style="margin-top:12px">Cara principal</label><div class="pqopts" role="radiogroup" aria-label="Laminado de la cara principal" style="grid-template-columns:repeat(${Math.min(t.fr.length,2)},1fr)">${t.fr.map(k=>chip('pqfront',k,PQ.front,PQ_FR[k][0],PQ_FR[k][1])).join('')}</div>
+    ${PQ.front==='holo'?`<label style="margin-top:12px">Diseño holográfico</label><div class="pqholo" role="radiogroup" aria-label="Diseño holográfico">${holos().map(m=>`<button type="button" role="radio" aria-checked="${PQ.holo===m.id}" data-pqholo="${esc(m.id)}" ${m.stock===0?'disabled title="Agotado"':''}>${swHtml(m)}<span>${esc(m.short||m.name)}${m.stock===0?' (agotado)':''}</span></button>`).join('')}</div>`:''}
+    ${PQ.lam==='both'?`<label style="margin-top:12px">Reverso</label><div class="pqopts" role="radiogroup" aria-label="Laminado del reverso" style="grid-template-columns:repeat(${['glitter','holo'].includes(PQ.front)?3:2},1fr)">${chip('pqback','mate',PQ.back,'Mate','')}${chip('pqback','brillo',PQ.back,'Brillo UV','')}${['glitter','holo'].includes(PQ.front)?chip('pqback','same',PQ.back,PQ_FR[PQ.front][0]+' también','Mismo laminado por ambas caras'):''}</div>`:''}`:''}`:''}
+  ${t.id==='fidelidad'?`${step(n++,'Extras')}<p class="small muted" style="margin:0 0 6px">Tus tarjetas de fidelidad ya incluyen los <b>stickers para marcar</b>. ¿De qué color los quieres?</p><div class="pqopts" role="radiogroup" aria-label="Color de los stickers" style="grid-template-columns:repeat(2,1fr);margin-bottom:8px">${chip('pqstk','Dorado',PQ.stkc,'Stickers dorados','')}${chip('pqstk','Plateado',PQ.stkc,'Stickers plateados','')}</div><div class="pqopts" role="radiogroup" aria-label="Despunte" style="grid-template-columns:repeat(2,1fr)">${chip('pqpunta','0',PQ.punta?'1':'0','Sin despunte','Esquinas rectas')}${chip('pqpunta','1',PQ.punta?'1':'0','Con despunte','Esquinas redondeadas · +'+fmt(40000))}</div>`:''}`}
+ return `<section class="band"><div class="wrap"><h1>📐 Cotiza a tu medida</h1><p class="muted">Escoge qué necesitas, escribe tu medida y la cantidad, y mira el precio al instante.</p>
+ <div class="invgrid pqgrid"><div class="box"><h3 class="qstep" style="border:0;padding-top:0;margin-top:0"><span>1</span>¿Qué necesitas?</h3>
+ <select id="pq_prod" aria-label="¿Qué necesitas?">${PQPROD.map(x=>`<option value="${x.id}" ${PQ.prod===x.id?'selected':''}>${x.e} ${esc(x.n)}</option>`).join('')}</select>
+ ${t&&t.sticker?step(2,'Tus stickers'):''}${form}</div>
+ <div class="box pqres"><h3 style="margin-top:0">${PQ.mode==='sticker'?'Escoge tu tipo de sticker':'Tu precio'}</h3><div id="pqOut">${pqOut()}</div></div></div>
  <div style="margin-top:22px">${calcCta()}</div></div></section>`}
-const pqIn=e=>{const t=e.target;if(!t.dataset||t.dataset.pq==null)return;const k=t.dataset.pq;PQ[k]=['sides','lsides'].includes(k)?+t.value:['w','h','qty','sw','sh','sqty'].includes(k)?(t.value===''?'':+t.value):t.value;
+const pqIn=e=>{const t=e.target;if(t.id==='pq_prod'&&e.type==='change'){pqSetProd(t.value);render();return}if(t.dataset&&t.dataset.pq==='other'){PQ.other=t.value;return}if(!t.dataset||t.dataset.pq==null)return;const k=t.dataset.pq;PQ[k]=['sides','lsides'].includes(k)?+t.value:['w','h','qty','sw','sh','sqty'].includes(k)?(t.value===''?'':+t.value):t.value;
  if(['w','h'].includes(k))document.querySelectorAll('[data-pqpre]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pqpre===PQ.w+'x'+PQ.h));if(k!=='name')pqQueue()};
 document.addEventListener('input',pqIn);document.addEventListener('change',pqIn);
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button');if(!t)return;
  if(t.dataset.pqpre){const[w,h]=t.dataset.pqpre.split('x').map(Number);PQ.w=w;PQ.h=h;$('#pq_w').value=w;$('#pq_h').value=h;document.querySelectorAll('[data-pqpre]').forEach(b=>b.setAttribute('aria-pressed',b===t));pqQueue()}
+ if(t.dataset.pqpap){PQ.paper=t.dataset.pqpap;PQR=null;render();return}
+ if(t.dataset.pqsides){PQ.sides=+t.dataset.pqsides;if(PQ.sides===1&&PQ.lam==='both')PQ.lam='one';else if(PQ.sides===2&&PQ.lam==='one'&&pqT()&&!pqT().none)PQ.lam='both';PQR=null;render();return}
+ if(t.dataset.pqlam){PQ.lam=t.dataset.pqlam;PQR=null;render();return}
+ if(t.dataset.pqfront){PQ.front=t.dataset.pqfront;if(PQ.back==='same'&&!['glitter','holo'].includes(PQ.front))PQ.back='mate';if(PQ.front==='holo'&&!PQ.holo)PQ.holo=(holos()[0]||{}).id||'';PQR=null;render();return}
+ if(t.dataset.pqback){PQ.back=t.dataset.pqback;PQR=null;render();return}
+ if(t.dataset.pqstk){PQ.stkc=t.dataset.pqstk;render();return}
+ if(t.dataset.pqpunta){PQ.punta=t.dataset.pqpunta==='1';render();return}
+ if(t.dataset.pqholo){PQ.holo=t.dataset.pqholo;render();return}
  if(t.dataset.pqmode){if(PQ.mode!==t.dataset.pqmode){PQ.mode=t.dataset.pqmode;PQR=null;PQ.sel=PQ.mode==='sticker'?'senc':'none';render()}return}
  if(t.dataset.pqshape){PQ.shape=t.dataset.pqshape;if(PQ.shape==='red')PQ.sh=PQ.sw;PQR=null;render();return}
  if(t.dataset.pqfull){PQ.sqty=+t.dataset.pqfull;const i=$('#pq_sqty');if(i)i.value=PQ.sqty;pqQueue();return}
  if(t.dataset.pqspre){PQ.sw=PQ.sh=+t.dataset.pqspre;PQR=null;render();return}
  if(t.dataset.pqsel){PQ.sel=t.dataset.pqsel;document.querySelectorAll('[data-pqsel]').forEach(b=>b.setAttribute('aria-checked',b===t))}
- if(t.id==='pqWa'||t.id==='pqLead'){const o=(PQR&&PQR.opts||[]).find(x=>x.k===PQ.sel);if(!o)return;const nm=PQ.mode==='sticker'?'Stickers':(PQ.name||'').trim()||'Impresión a mi medida';const qn=PQ.mode==='sticker'?+PQ.sqty:+PQ.qty;
+ if(t.id==='pqWa'||t.id==='pqLead'){const o0=(PQR&&PQR.opts||[]).find(x=>x.k===PQ.sel);if(!o0)return;const o=PQ.mode==='sticker'?o0:{...o0,price:o0.price+pqExtra()};const nm=PQ.mode==='sticker'?'Stickers':pqName();const qn=PQ.mode==='sticker'?+PQ.sqty:+PQ.qty;
   if(t.id==='pqWa'){if(!admin)trk('cotizador_wa');openTab(waLink(S.wa,`Holi 🩷 quiero cotizar ${qn.toLocaleString('es-CO')} ${nm.toLowerCase()} de ${pqDesc(o.k)}${PQ.mode==='sticker'&&PQR.per?' ('+PQR.per+' por pliego · '+PQR.hojas+' pliego'+(PQR.hojas>1?'s':'')+')':''}. En la página me sale ${fmt(o.price)}. ¿Me ayudas con mi pedido?`))}
   else leadDlg('boton',[{pid:'',name:nm,desc:pqDesc(o.k),qty:qn,price:o.price}])}});
 function calcCta(){return `<a class="box calccta" href="#calculadora"><span style="font-size:34px">🧮</span><span><b>¿Cuántas tarjetas o volantes necesito?</b><br><span class="small muted">Calcula cuántos pedir según tus ventas y cuánto te sale cada uno.</span></span><span class="btn alt sm">Calcular</span></a>`}
